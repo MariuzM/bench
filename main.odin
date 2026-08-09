@@ -635,9 +635,15 @@ bench_life :: proc() {
 			for xx := 0; xx < W; xx += 1 {
 				xm := xx == 0 ? W - 1 : xx - 1
 				xp := xx == W - 1 ? 0 : xx + 1
-				n := int(cur[ym * W + xm]) + int(cur[ym * W + xx]) + int(cur[ym * W + xp]) +
-					int(cur[y * W + xm]) + int(cur[y * W + xp]) +
-					int(cur[yp * W + xm]) + int(cur[yp * W + xx]) + int(cur[yp * W + xp])
+				n :=
+					int(cur[ym * W + xm]) +
+					int(cur[ym * W + xx]) +
+					int(cur[ym * W + xp]) +
+					int(cur[y * W + xm]) +
+					int(cur[y * W + xp]) +
+					int(cur[yp * W + xm]) +
+					int(cur[yp * W + xx]) +
+					int(cur[yp * W + xp])
 				alive := cur[y * W + xx]
 				nxt[y * W + xx] = (n == 3 || (alive == 1 && n == 2)) ? 1 : 0
 			}
@@ -704,15 +710,71 @@ rotr32 :: proc(x: u32, n: u32) -> u32 {
 bench_sha256 :: proc() {
 	N :: 4000000
 	R :: 16
-	k := [64]u32{
-		0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-		0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-		0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-		0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-		0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-		0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-		0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-		0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+	k := [64]u32 {
+		0x428a2f98,
+		0x71374491,
+		0xb5c0fbcf,
+		0xe9b5dba5,
+		0x3956c25b,
+		0x59f111f1,
+		0x923f82a4,
+		0xab1c5ed5,
+		0xd807aa98,
+		0x12835b01,
+		0x243185be,
+		0x550c7dc3,
+		0x72be5d74,
+		0x80deb1fe,
+		0x9bdc06a7,
+		0xc19bf174,
+		0xe49b69c1,
+		0xefbe4786,
+		0x0fc19dc6,
+		0x240ca1cc,
+		0x2de92c6f,
+		0x4a7484aa,
+		0x5cb0a9dc,
+		0x76f988da,
+		0x983e5152,
+		0xa831c66d,
+		0xb00327c8,
+		0xbf597fc7,
+		0xc6e00bf3,
+		0xd5a79147,
+		0x06ca6351,
+		0x14292967,
+		0x27b70a85,
+		0x2e1b2138,
+		0x4d2c6dfc,
+		0x53380d13,
+		0x650a7354,
+		0x766a0abb,
+		0x81c2c92e,
+		0x92722c85,
+		0xa2bfe8a1,
+		0xa81a664b,
+		0xc24b8b70,
+		0xc76c51a3,
+		0xd192e819,
+		0xd6990624,
+		0xf40e3585,
+		0x106aa070,
+		0x19a4c116,
+		0x1e376c08,
+		0x2748774c,
+		0x34b0bcb5,
+		0x391c0cb3,
+		0x4ed8aa4a,
+		0x5b9cca4f,
+		0x682e6ff3,
+		0x748f82ee,
+		0x78a5636f,
+		0x84c87814,
+		0x8cc70208,
+		0x90befffa,
+		0xa4506ceb,
+		0xbef9a3f7,
+		0xc67178f2,
 	}
 	buf := make([]u8, N); defer delete(buf)
 	x: u32 = 44441
@@ -901,58 +963,36 @@ bench_crc32 :: proc() {
 
 main :: proc() {
 	if len(os.args) < 2 {
-		fmt.println("usage: main <fib|mandelbrot|matmul|sieve|sort|collatz|raster|ptrchase|hash|bst|rle|base64|dispatch|nbody|stream|nqueens|life|hashmap|sha256|transpose|editdist|lz|crc32>")
+		fmt.println(
+			"usage: main <fib|mandelbrot|matmul|sieve|sort|collatz|raster|ptrchase|hash|bst|rle|base64|dispatch|nbody|stream|nqueens|life|hashmap|sha256|transpose|editdist|lz|crc32>",
+		)
 		return
 	}
 	name := os.args[1]
 	switch name {
-	case "fib":
-		bench_fib()
-	case "mandelbrot":
-		bench_mandelbrot()
-	case "matmul":
-		bench_matmul()
-	case "sieve":
-		bench_sieve()
-	case "sort":
-		bench_sort()
-	case "collatz":
-		bench_collatz()
-	case "raster":
-		bench_raster()
-	case "ptrchase":
-		bench_ptrchase()
-	case "hash":
-		bench_hash()
-	case "bst":
-		bench_bst()
-	case "rle":
-		bench_rle()
-	case "base64":
-		bench_base64()
-	case "dispatch":
-		bench_dispatch()
-	case "nbody":
-		bench_nbody()
-	case "stream":
-		bench_stream()
-	case "nqueens":
-		bench_nqueens()
-	case "life":
-		bench_life()
-	case "hashmap":
-		bench_hashmap()
-	case "sha256":
-		bench_sha256()
-	case "transpose":
-		bench_transpose()
-	case "editdist":
-		bench_editdist()
-	case "lz":
-		bench_lz()
-	case "crc32":
-		bench_crc32()
-	case:
-		fmt.printf("unknown benchmark: %s\n", name)
+		case "fib": bench_fib()
+		case "mandelbrot": bench_mandelbrot()
+		case "matmul": bench_matmul()
+		case "sieve": bench_sieve()
+		case "sort": bench_sort()
+		case "collatz": bench_collatz()
+		case "raster": bench_raster()
+		case "ptrchase": bench_ptrchase()
+		case "hash": bench_hash()
+		case "bst": bench_bst()
+		case "rle": bench_rle()
+		case "base64": bench_base64()
+		case "dispatch": bench_dispatch()
+		case "nbody": bench_nbody()
+		case "stream": bench_stream()
+		case "nqueens": bench_nqueens()
+		case "life": bench_life()
+		case "hashmap": bench_hashmap()
+		case "sha256": bench_sha256()
+		case "transpose": bench_transpose()
+		case "editdist": bench_editdist()
+		case "lz": bench_lz()
+		case "crc32": bench_crc32()
+		case: fmt.printf("unknown benchmark: %s\n", name)
 	}
 }

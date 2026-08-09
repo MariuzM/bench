@@ -1033,7 +1033,7 @@ fn main() {
     };
     match name.as_str() {
         "fib" => bench_fib(),
-        "mandelbrot" => bench_mandelbrot(),
+            "mandelbrot" => bench_mandelbrot(),
         "matmul" => bench_matmul(),
         "sieve" => bench_sieve(),
         "sort" => bench_sort(),
