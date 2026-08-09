@@ -173,7 +173,7 @@ The `raster` benchmark renders 240 frames, so FPS = `240 / wall_time` (higher is
 | ------------ | ------- | ------- | ------- | --------- | ------- | ------- |
 | binary size  | 0.05 MB | 0.05 MB | 0.16 MB | n/a       | 0.23 MB | 0.48 MB |
 | compile time | 0.38 s  | 0.52 s  | 0.83 s  | n/a       | 1.41 s  | 0.55 s  |
-| code SLOC    | 759     | 729     | 852     | 887       | 907     | 971     |
+| code SLOC    | 759     | 729     | 852     | 887       | 907     | 933     |
 
 `code SLOC` counts non-blank, non-comment source lines (all six suites implement the identical twenty-three benchmarks,
 so this is a fair conciseness comparison). Lower is more concise.
@@ -221,9 +221,9 @@ JavaScript is JIT-compiled by Node at run time, so it has no ahead-of-time binar
 - **C compiles fastest here** (single-file `cc -O3`, ~0.4 s); C++ and Rust are ~0.5 s, Jai ~0.8 s, and Odin is the
   slowest at ~1.4 s. (The official Jai compiler is a world away from the ~9.7 s the OpenJai build used to take.)
 - **C++ is the most concise** at 729 SLOC, just ahead of C (759), with Jai (852), JavaScript (887) and Odin (907)
-  behind; **Rust is the most verbose** (971). The gap is mostly bookkeeping and formatting: Rust spells out `let mut`
-  and `.wrapping_*()` and `rustfmt` puts every guard and binding on its own line. The C family, Odin and Jai lean on
-  terser implicit conversions, wrapping arithmetic, and brace-less single-statement bodies.
+  behind; **Rust is the most verbose** (933, formatted with `rustfmt` at `max_width = 120`). The gap is mostly
+  bookkeeping: Rust spells out `let mut` and `.wrapping_*()` where the C family, Odin and Jai lean on terser implicit
+  conversions, wrapping arithmetic, and brace-less single-statement bodies.
 - **JavaScript (Node V8) is more competitive than expected** on the hot numeric and integer loops — `matmul`, `sieve`,
   `mandelbrot`, `hash`, `base64`, `nbody`, `crc32` and `transpose` land within a few× (or a few %) of native — but pays
   heavily on branchy/recursive work (`collatz`, `fib`), on **megamorphic dispatch** (`dispatch`, ~7×), on `hashmap`
