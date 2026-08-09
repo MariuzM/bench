@@ -1,7 +1,7 @@
 # C vs C++ vs Jai vs JavaScript vs Odin vs Rust benchmarks
 
 A small head-to-head benchmark suite comparing **C**, **C++**, **Jai**, **JavaScript** (Node.js), **Odin** and **Rust**
-on runtime speed, peak memory, binary size, compile time and source size. The same twenty-three workloads are
+on runtime speed, peak memory, binary size, compile time and source size. The same twenty-four workloads are
 implemented in each language; a build script compiles the five native suites (and launches the JavaScript suite under
 Node), runs every benchmark under `/usr/bin/time`, and prints a side-by-side table.
 
@@ -12,12 +12,12 @@ uses an LLVM backend — so it lands right alongside the other LLVM-backed nativ
 
 | File        | What it is                                                                       |
 | ----------- | -------------------------------------------------------------------------------- |
-| `main.c`    | All twenty-three benchmarks; runs one, chosen by a command-line argument.        |
-| `main.cpp`  | The same twenty-three benchmarks in C++.                                         |
-| `main.jai`  | The same twenty-three benchmarks in Jai.                                         |
-| `main.js`   | The same twenty-three benchmarks in JavaScript (run with Node.js).               |
-| `main.odin` | The same twenty-three benchmarks in Odin.                                        |
-| `main.rs`   | The same twenty-three benchmarks in Rust.                                        |
+| `main.c`    | All twenty-four benchmarks; runs one, chosen by a command-line argument.         |
+| `main.cpp`  | The same twenty-four benchmarks in C++.                                          |
+| `main.jai`  | The same twenty-four benchmarks in Jai.                                          |
+| `main.js`   | The same twenty-four benchmarks in JavaScript (run with Node.js).                |
+| `main.odin` | The same twenty-four benchmarks in Odin.                                         |
+| `main.rs`   | The same twenty-four benchmarks in Rust.                                         |
 | `bench.sh`  | Builds/launches all six language builds, times each benchmark, prints the table. |
 
 Each program runs exactly one benchmark per process (`./prog fib`, `./prog sieve`, …) so peak memory is measured in
@@ -50,13 +50,14 @@ isolation.
 | `editdist`   | Dynamic programming: Levenshtein distance between two 16k-symbol strings via the two-row DP (data-dependent min-of-three table fill).                                                                     |
 | `lz`         | Branchy match search: greedy LZ77 over a 4 MB buffer with a 512-byte sliding window. A heavier, more memory-bound cousin of `rle`.                                                                        |
 | `crc32`      | Table-driven hashing: builds the standard CRC32 table (poly `0xEDB88320`) then CRCs a 16 MB buffer ×8 (table-lookup gather + shift/xor).                                                                  |
+| `inputlat`   | Input **latency**: a simulated interactive UI event pipeline. 20M key/mouse events arrive on a ring-buffer queue and drain through a fixed-timestep 250 Hz frame loop with a serial per-event handler cost; each event's latency (handled − arrived) feeds the checksum. Every pointer event hit-tests a 1024-widget tree through a 16×10 spatial grid and bubbles up the parent chain; hover enter/leave, double-click and drag state are tracked, and held keys fire synthetic key-repeat events through a timer min-heap with their own latency accounting. Branchy dispatch over serially dependent state — a compositor/game input loop in miniature. |
 
 Every benchmark prints a `checksum` line. All six languages must produce the **same** checksum — that's how the script
 proves everyone did identical work before comparing their timings. JavaScript uses `BigInt` for the `sort` benchmark's
 64-bit wrapping arithmetic so it stays bit-identical with the native builds. C and C++ are built with
 `-ffp-contract=off` so the `mandelbrot` float math doesn't fuse into FMA (which would diverge from the other backends).
 The newer benchmarks (`ptrchase`, `hash`, `bst`, `rle`, `base64`, `dispatch`, `stream`, `nqueens`, `life`, `hashmap`,
-`sha256`, `transpose`, `editdist`, `lz`, `crc32`) use only 32-bit wrapping integer arithmetic (an LCG built from
+`sha256`, `transpose`, `editdist`, `lz`, `crc32`, `inputlat`) use only 32-bit wrapping integer arithmetic (an LCG built from
 multiply + add), so JavaScript stays bit-identical with `Math.imul`/`>>>0` instead of `BigInt`. `nbody` is
 floating-point but uses only `+ - * /` and a hand-rolled Newton-iteration `sqrt` (no `libm`), so its doubles round
 identically across all six backends, the same trick `raster` uses.
@@ -100,7 +101,7 @@ binary/compile/SLOC tables.
 
 ## Results
 
-Best of 3 runs on the [test system](#test-system) below (lower is better). All twenty-three workloads are measured, and
+Best of 3 runs on the [test system](#test-system) below (lower is better). All twenty-four workloads are measured, and
 every one verified bit-identical checksums across all six languages before timing.
 
 ### Wall-clock time (seconds)
@@ -130,6 +131,7 @@ every one verified bit-identical checksums across all six languages before timin
 | `editdist`   | 0.40 | 0.40 | 0.85 | 1.33 | 0.40 | 0.81 | c/cpp/odin          |
 | `lz`         | 1.00 | 1.02 | 0.99 | 2.63 | 1.34 | 1.02 | jai                 |
 | `crc32`      | 0.33 | 0.33 | 0.33 | 0.37 | 0.33 | 0.33 | c/cpp/jai/odin/rust |
+| `inputlat`   | 0.83 | 0.83 | 0.86 | 1.27 | 0.86 | 0.84 | c/cpp               |
 
 ### Rendering throughput (frames per second)
 
@@ -166,6 +168,7 @@ The `raster` benchmark renders 240 frames, so FPS = `240 / wall_time` (higher is
 | `editdist`   |   1.4 |   1.4 |   1.5 |  49.7 |   1.5 |   1.6 | c       |
 | `lz`         |   5.1 |   5.1 |   5.1 |  54.2 |   5.1 |   5.3 | c       |
 | `crc32`      |  16.5 |  16.5 |  16.5 |  65.4 |  16.5 |  16.7 | c       |
+| `inputlat`   |   1.3 |   1.3 |   1.6 |  71.0 |   1.5 |   1.5 | c       |
 
 ### Binary size & compile time
 
@@ -173,9 +176,9 @@ The `raster` benchmark renders 240 frames, so FPS = `240 / wall_time` (higher is
 | ------------ | ------- | ------- | ------- | --------- | ------- | ------- |
 | binary size  | 0.05 MB | 0.05 MB | 0.16 MB | n/a       | 0.23 MB | 0.48 MB |
 | compile time | 0.38 s  | 0.52 s  | 0.83 s  | n/a       | 1.41 s  | 0.55 s  |
-| code SLOC    | 759     | 729     | 852     | 887       | 907     | 933     |
+| code SLOC    | 945     | 915     | 1101    | 1123      | 1137    | 1210    |
 
-`code SLOC` counts non-blank, non-comment source lines (all six suites implement the identical twenty-three benchmarks,
+`code SLOC` counts non-blank, non-comment source lines (all six suites implement the identical twenty-four benchmarks,
 so this is a fair conciseness comparison). Lower is more concise.
 
 JavaScript is JIT-compiled by Node at run time, so it has no ahead-of-time binary or compile step.
@@ -204,6 +207,10 @@ JavaScript is JIT-compiled by Node at run time, so it has no ahead-of-time binar
 - **`hash`, `base64` and `crc32` are integer-ALU / bit-twiddling tests**: the native backends, Jai included, all tie
   (~0.18–0.19 s and 0.33 s), and Node is within ~1.2× of native — V8 is genuinely good at 32-bit integer work via
   `Math.imul`.
+- **`inputlat` flattens the native field like `ptrchase` does** (0.83–0.86 s): the event pipeline is bound by
+  unpredictable branches and serially dependent state updates (hit-test scans, bubbling, the timer heap), not codegen,
+  so no backend finds anything to vectorize. Node lands closer than usual at 1.27 s (~1.5×) — an integer state machine
+  over typed arrays is V8-friendly territory.
 - **`bst` leans on each language's heap allocator** (one allocation per node). C++ leads at **0.48 s** with Jai right
   behind (0.49), then Rust 0.52, C 0.60, Odin 0.71 (all in the ~32 MB band, except Odin at ~47 MB), and **Node is
   slowest at 0.82 s** (GC + object headers, ~132 MB). A good reminder that "the allocator" is part of a language's

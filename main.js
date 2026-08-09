@@ -943,11 +943,248 @@ function benchCrc32() {
   console.log('checksum ' + (cs >>> 0))
 }
 
+// --- input latency (simulated event pipeline) --------------------------------
+function benchInputlat() {
+  const EVENTS = 1000000
+  const ROUNDS = 20
+  const FRAME_US = 4000
+  const PROC_US = 25
+  const DBL_US = 12000
+  const REP_DELAY = 400000
+  const REP_IVAL = 100000
+  const NW = 1024
+  const qts = new Uint32Array(256)
+  const qtype = new Uint32Array(256)
+  const qcode = new Uint32Array(256)
+  const wx = new Uint32Array(1024)
+  const wy = new Uint32Array(1024)
+  const ww = new Uint32Array(1024)
+  const wh = new Uint32Array(1024)
+  const wflags = new Uint32Array(1024)
+  const wparent = new Uint32Array(1024)
+  const gstart = new Uint32Array(161)
+  const gcur = new Uint32Array(161)
+  const gitems = new Uint32Array(10240)
+  const hdue = new Uint32Array(8192)
+  const hcode = new Uint32Array(8192)
+  const hgen = new Uint32Array(8192)
+  const gens = new Uint32Array(256)
+  const keybits = new Uint32Array(8)
+  let cs = 0
+  let x = 66667
+  let mx = 640
+  let my = 400
+  function ilPush(hn, d, c, g) {
+    let i = hn
+    hdue[i] = d
+    hcode[i] = c
+    hgen[i] = g
+    while (i > 0) {
+      const p = ((i - 1) / 2) | 0
+      if (hdue[p] <= hdue[i]) break
+      let t = hdue[p]
+      hdue[p] = hdue[i]
+      hdue[i] = t
+      t = hcode[p]
+      hcode[p] = hcode[i]
+      hcode[i] = t
+      t = hgen[p]
+      hgen[p] = hgen[i]
+      hgen[i] = t
+      i = p
+    }
+    return hn + 1
+  }
+  function ilHit() {
+    const c = ((my / 80) | 0) * 16 + ((mx / 80) | 0)
+    let k = gstart[c + 1]
+    while (k > gstart[c]) {
+      k -= 1
+      const i = gitems[k]
+      if (mx >= wx[i] && mx < wx[i] + ww[i] && my >= wy[i] && my < wy[i] + wh[i]) return i
+    }
+    return 1024
+  }
+  function ilBubble(hit) {
+    if (hit >= 1024) return 0
+    let acc = 0
+    let node = hit
+    for (;;) {
+      acc = (Math.imul(acc, 31) + wflags[node]) >>> 0
+      if (node === 0) break
+      node = wparent[node]
+    }
+    return acc
+  }
+  for (let round = 0; round < ROUNDS; round++) {
+    wparent[0] = 0
+    for (let i = 0; i < NW; i++) {
+      if (i > 0) wparent[i] = ((i - 1) / 4) | 0
+      x = (Math.imul(x, 1664525) + 1013904223) >>> 0
+      wx[i] = (x >>> 4) % 1216
+      x = (Math.imul(x, 1664525) + 1013904223) >>> 0
+      wy[i] = (x >>> 4) % 736
+      x = (Math.imul(x, 1664525) + 1013904223) >>> 0
+      ww[i] = 16 + ((x >>> 4) % 112)
+      x = (Math.imul(x, 1664525) + 1013904223) >>> 0
+      wh[i] = 16 + ((x >>> 4) % 80)
+      wflags[i] = (x >>> 8) & 255
+    }
+    gstart.fill(0)
+    for (let i = 0; i < NW; i++) {
+      const cx0 = (wx[i] / 80) | 0
+      const cy0 = (wy[i] / 80) | 0
+      let cx1 = ((wx[i] + ww[i] - 1) / 80) | 0
+      if (cx1 > 15) cx1 = 15
+      let cy1 = ((wy[i] + wh[i] - 1) / 80) | 0
+      if (cy1 > 9) cy1 = 9
+      for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) gstart[cy * 16 + cx + 1] += 1
+    }
+    for (let c = 0; c < 160; c++) gstart[c + 1] += gstart[c]
+    for (let c = 0; c < 161; c++) gcur[c] = gstart[c]
+    for (let i = 0; i < NW; i++) {
+      const cx0 = (wx[i] / 80) | 0
+      const cy0 = (wy[i] / 80) | 0
+      let cx1 = ((wx[i] + ww[i] - 1) / 80) | 0
+      if (cx1 > 15) cx1 = 15
+      let cy1 = ((wy[i] + wh[i] - 1) / 80) | 0
+      if (cy1 > 9) cy1 = 9
+      for (let cy = cy0; cy <= cy1; cy++)
+        for (let cx = cx0; cx <= cx1; cx++) {
+          gitems[gcur[cy * 16 + cx]] = i
+          gcur[cy * 16 + cx] += 1
+        }
+    }
+    keybits.fill(0)
+    gens.fill(0)
+    let hn = 0
+    let head = 0
+    let tail = 0
+    let mods = 0
+    mx = 640
+    my = 400
+    let drag = 0
+    let hover = NW
+    let lastClick = 0
+    let clicks = 0
+    let dbls = 0
+    let hits = 0
+    let hoverchg = 0
+    let gen = 0
+    let frame = 0
+    let handled = 0
+    x = (Math.imul(x, 1664525) + 1013904223) >>> 0
+    let evTs = 100 + ((x >>> 7) % 2900)
+    let evTb = x & 7
+    let evCode = (x >>> 24) & 255
+    for (;;) {
+      frame += FRAME_US
+      while (gen < EVENTS && evTs < frame) {
+        qts[tail & 255] = evTs
+        qtype[tail & 255] = evTb
+        qcode[tail & 255] = evCode
+        tail++
+        gen++
+        x = (Math.imul(x, 1664525) + 1013904223) >>> 0
+        evTs += 100 + ((x >>> 7) % 2900)
+        evTb = x & 7
+        evCode = (x >>> 24) & 255
+      }
+      if (handled < frame) handled = frame
+      while (hn > 0 && hdue[0] < frame) {
+        const due = hdue[0]
+        const rc = hcode[0]
+        const rg = hgen[0]
+        hn -= 1
+        hdue[0] = hdue[hn]
+        hcode[0] = hcode[hn]
+        hgen[0] = hgen[hn]
+        let si = 0
+        for (;;) {
+          const l = si * 2 + 1
+          if (l >= hn) break
+          let sm = l
+          if (l + 1 < hn && hdue[l + 1] < hdue[l]) sm = l + 1
+          if (hdue[si] <= hdue[sm]) break
+          let t = hdue[si]
+          hdue[si] = hdue[sm]
+          hdue[sm] = t
+          t = hcode[si]
+          hcode[si] = hcode[sm]
+          hcode[sm] = t
+          t = hgen[si]
+          hgen[si] = hgen[sm]
+          hgen[sm] = t
+          si = sm
+        }
+        if (gens[rc] === rg && ((keybits[rc >>> 5] >>> (rc & 31)) & 1) !== 0) {
+          handled += PROC_US
+          const lat = handled - due
+          cs = (Math.imul(cs, 1000003) + (lat ^ rc)) >>> 0
+          hn = ilPush(hn, due + REP_IVAL, rc, rg)
+        }
+      }
+      while (head !== tail) {
+        const ts = qts[head & 255]
+        const tb = qtype[head & 255]
+        const co = qcode[head & 255]
+        head++
+        handled += PROC_US
+        const lat = handled - ts
+        if (tb < 4) {
+          mx = (mx + (co & 15)) % 1280
+          my = (my + (co >>> 4)) % 800
+          const hit = ilHit()
+          if (hit !== hover) {
+            hoverchg += 1
+            hover = hit
+          }
+          if (drag !== 0) hits++
+          cs = (Math.imul(cs, 1000003) + (lat ^ mods)) >>> 0
+          cs = (Math.imul(cs, 1000003) + ilBubble(hit)) >>> 0
+        } else if (tb < 6) {
+          keybits[co >>> 5] |= 1 << (co & 31)
+          gens[co] += 1
+          if (co < 8) mods |= 1 << co
+          if (co < 32) hn = ilPush(hn, ts + REP_DELAY, co, gens[co])
+          cs = (Math.imul(cs, 1000003) + (lat ^ mods)) >>> 0
+        } else if (tb === 6) {
+          keybits[co >>> 5] &= ~(1 << (co & 31))
+          gens[co] += 1
+          if (co < 8) mods &= ~(1 << co)
+          cs = (Math.imul(cs, 1000003) + (lat ^ mods)) >>> 0
+        } else {
+          if (ts - lastClick < DBL_US) dbls++
+          else clicks++
+          lastClick = ts
+          drag ^= 1
+          const hit = ilHit()
+          if (hit !== NW) hits++
+          cs = (Math.imul(cs, 1000003) + (lat ^ mods)) >>> 0
+          cs = (Math.imul(cs, 1000003) + ilBubble(hit)) >>> 0
+        }
+      }
+      if (gen >= EVENTS && head === tail) break
+    }
+    let kb = 0
+    for (let i = 0; i < 8; i++) kb = (kb ^ keybits[i]) >>> 0
+    cs = (Math.imul(cs, 1000003) + mx) >>> 0
+    cs = (Math.imul(cs, 1000003) + my) >>> 0
+    cs = (Math.imul(cs, 1000003) + clicks) >>> 0
+    cs = (Math.imul(cs, 1000003) + dbls) >>> 0
+    cs = (Math.imul(cs, 1000003) + hits) >>> 0
+    cs = (Math.imul(cs, 1000003) + hoverchg) >>> 0
+    cs = (Math.imul(cs, 1000003) + hn) >>> 0
+    cs = (Math.imul(cs, 1000003) + kb) >>> 0
+  }
+  console.log('checksum ' + (cs >>> 0))
+}
+
 function main() {
   const name = process.argv[2]
   if (!name) {
     console.log(
-      'usage: main <fib|mandelbrot|matmul|sieve|sort|collatz|raster|ptrchase|hash|bst|rle|base64|dispatch|nbody|stream|nqueens|life|hashmap|sha256|transpose|editdist|lz|crc32>',
+      'usage: main <fib|mandelbrot|matmul|sieve|sort|collatz|raster|ptrchase|hash|bst|rle|base64|dispatch|nbody|stream|nqueens|life|hashmap|sha256|transpose|editdist|lz|crc32|inputlat>',
     )
     return
   }
@@ -975,6 +1212,7 @@ function main() {
     editdist: benchEditdist,
     lz: benchLz,
     crc32: benchCrc32,
+    inputlat: benchInputlat,
   }
   if (benches[name]) benches[name]()
   else console.log('unknown benchmark: ' + name)

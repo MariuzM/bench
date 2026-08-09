@@ -926,6 +926,241 @@ bench_crc32 :: () {
     print("checksum %\n", cs);
 }
 
+// --- input latency (simulated event pipeline) --------------------------------
+il_push :: (hd: []u64, hc: []u64, hg: []u64, hn: s64, d: u64, c: u64, g: u64) -> s64 {
+    i := hn;
+    hd[i] = d;
+    hc[i] = c;
+    hg[i] = g;
+    while i > 0 {
+        p := (i - 1) / 2;
+        if hd[p] <= hd[i] break;
+        t := hd[p]; hd[p] = hd[i]; hd[i] = t;
+        t2 := hc[p]; hc[p] = hc[i]; hc[i] = t2;
+        t3 := hg[p]; hg[p] = hg[i]; hg[i] = t3;
+        i = p;
+    }
+    return hn + 1;
+}
+
+il_hit :: (mx: u64, my: u64, wx: []u64, wy: []u64, ww: []u64, wh: []u64, gstart: []u64, gitems: []u64) -> u64 {
+    c := (my / 80) * 16 + mx / 80;
+    k := gstart[c + 1];
+    while k > gstart[c] {
+        k -= 1;
+        i := gitems[k];
+        if mx >= wx[i] && mx < wx[i] + ww[i] && my >= wy[i] && my < wy[i] + wh[i] return i;
+    }
+    return 1024;
+}
+
+il_bubble :: (hit: u64, wflags: []u64, wparent: []u64) -> u64 {
+    if hit >= 1024 return 0;
+    acc: u64 = 0;
+    node := hit;
+    while true {
+        acc = (acc * 31 + wflags[node]) & 0xFFFFFFFF;
+        if node == 0 break;
+        node = wparent[node];
+    }
+    return acc;
+}
+
+bench_inputlat :: () {
+    EVENTS    :: 1000000;
+    ROUNDS    :: 20;
+    FRAME_US  :: 4000;
+    PROC_US   :: 25;
+    DBL_US    :: 12000;
+    REP_DELAY :: 400000;
+    REP_IVAL  :: 100000;
+    NW        :: 1024;
+    qts:   [256]u64;
+    qtype: [256]u64;
+    qcode: [256]u64;
+    wx      := NewArray(1024, u64);
+    wy      := NewArray(1024, u64);
+    ww      := NewArray(1024, u64);
+    wh      := NewArray(1024, u64);
+    wflags  := NewArray(1024, u64);
+    wparent := NewArray(1024, u64);
+    gstart  := NewArray(161, u64);
+    gcur    := NewArray(161, u64);
+    gitems  := NewArray(10240, u64);
+    hdue    := NewArray(8192, u64);
+    hcode   := NewArray(8192, u64);
+    hgen    := NewArray(8192, u64);
+    gens    := NewArray(256, u64);
+    keybits: [8]u64;
+    cs: u64 = 0;
+    x:  u64 = 66667;
+    for round: 0..ROUNDS-1 {
+        wparent[0] = 0;
+        for i: 0..NW-1 {
+            if i > 0 then wparent[i] = cast(u64)((i - 1) / 4);
+            x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+            wx[i] = (x >> 4) % 1216;
+            x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+            wy[i] = (x >> 4) % 736;
+            x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+            ww[i] = 16 + (x >> 4) % 112;
+            x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+            wh[i] = 16 + (x >> 4) % 80;
+            wflags[i] = (x >> 8) & 255;
+        }
+        for c: 0..160 { gstart[c] = 0; }
+        for i: 0..NW-1 {
+            cx0 := wx[i] / 80;
+            cy0 := wy[i] / 80;
+            cx1 := (wx[i] + ww[i] - 1) / 80;
+            if cx1 > 15 then cx1 = 15;
+            cy1 := (wy[i] + wh[i] - 1) / 80;
+            if cy1 > 9 then cy1 = 9;
+            cy := cy0;
+            while cy <= cy1 {
+                cx := cx0;
+                while cx <= cx1 {
+                    gstart[cy * 16 + cx + 1] += 1;
+                    cx += 1;
+                }
+                cy += 1;
+            }
+        }
+        for c: 0..159 { gstart[c + 1] += gstart[c]; }
+        for c: 0..160 { gcur[c] = gstart[c]; }
+        for i: 0..NW-1 {
+            cx0 := wx[i] / 80;
+            cy0 := wy[i] / 80;
+            cx1 := (wx[i] + ww[i] - 1) / 80;
+            if cx1 > 15 then cx1 = 15;
+            cy1 := (wy[i] + wh[i] - 1) / 80;
+            if cy1 > 9 then cy1 = 9;
+            cy := cy0;
+            while cy <= cy1 {
+                cx := cx0;
+                while cx <= cx1 {
+                    gitems[gcur[cy * 16 + cx]] = cast(u64) i;
+                    gcur[cy * 16 + cx] += 1;
+                    cx += 1;
+                }
+                cy += 1;
+            }
+        }
+        for i: 0..7 { keybits[i] = 0; }
+        for i: 0..255 { gens[i] = 0; }
+        hn:         s64 = 0;
+        head:       s64 = 0;
+        tail:       s64 = 0;
+        mods:       u64 = 0;
+        mx:         u64 = 640;
+        my:         u64 = 400;
+        drag:       u64 = 0;
+        hover:      u64 = 1024;
+        last_click: u64 = 0;
+        clicks:     u64 = 0;
+        dbls:       u64 = 0;
+        hits:       u64 = 0;
+        hoverchg:   u64 = 0;
+        gen:        s64 = 0;
+        frame:      u64 = 0;
+        handled:    u64 = 0;
+        x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        ev_ts   := 100 + (x >> 7) % 2900;
+        ev_tb   := x & 7;
+        ev_code := (x >> 24) & 255;
+        while true {
+            frame += FRAME_US;
+            while gen < EVENTS && ev_ts < frame {
+                qts[tail & 255] = ev_ts;
+                qtype[tail & 255] = ev_tb;
+                qcode[tail & 255] = ev_code;
+                tail += 1;
+                gen += 1;
+                x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+                ev_ts += 100 + (x >> 7) % 2900;
+                ev_tb = x & 7;
+                ev_code = (x >> 24) & 255;
+            }
+            if handled < frame then handled = frame;
+            while hn > 0 && hdue[0] < frame {
+                due := hdue[0];
+                rc  := hcode[0];
+                rg  := hgen[0];
+                hn -= 1;
+                hdue[0] = hdue[hn];
+                hcode[0] = hcode[hn];
+                hgen[0] = hgen[hn];
+                si: s64 = 0;
+                while true {
+                    l := si * 2 + 1;
+                    if l >= hn break;
+                    sm := l;
+                    if l + 1 < hn && hdue[l + 1] < hdue[l] then sm = l + 1;
+                    if hdue[si] <= hdue[sm] break;
+                    t := hdue[si]; hdue[si] = hdue[sm]; hdue[sm] = t;
+                    t2 := hcode[si]; hcode[si] = hcode[sm]; hcode[sm] = t2;
+                    t3 := hgen[si]; hgen[si] = hgen[sm]; hgen[sm] = t3;
+                    si = sm;
+                }
+                if gens[rc] == rg && ((keybits[rc >> 5] >> (rc & 31)) & 1) != 0 {
+                    handled += PROC_US;
+                    lat := handled - due;
+                    cs = (cs * 1000003 + (lat ^ rc)) & 0xFFFFFFFF;
+                    hn = il_push(hdue, hcode, hgen, hn, due + REP_IVAL, rc, rg);
+                }
+            }
+            while head != tail {
+                ts := qts[head & 255];
+                tb := qtype[head & 255];
+                co := qcode[head & 255];
+                head += 1;
+                handled += PROC_US;
+                lat := handled - ts;
+                if tb < 4 {
+                    mx = (mx + (co & 15)) % 1280;
+                    my = (my + (co >> 4)) % 800;
+                    hit := il_hit(mx, my, wx, wy, ww, wh, gstart, gitems);
+                    if hit != hover { hoverchg += 1; hover = hit; }
+                    if drag != 0 then hits += 1;
+                    cs = (cs * 1000003 + (lat ^ mods)) & 0xFFFFFFFF;
+                    cs = (cs * 1000003 + il_bubble(hit, wflags, wparent)) & 0xFFFFFFFF;
+                } else if tb < 6 {
+                    keybits[co >> 5] |= (cast(u64)1) << (co & 31);
+                    gens[co] += 1;
+                    if co < 8 then mods |= (cast(u64)1) << co;
+                    if co < 32 then hn = il_push(hdue, hcode, hgen, hn, ts + REP_DELAY, co, gens[co]);
+                    cs = (cs * 1000003 + (lat ^ mods)) & 0xFFFFFFFF;
+                } else if tb == 6 {
+                    keybits[co >> 5] &= 0xFFFFFFFF ^ ((cast(u64)1) << (co & 31));
+                    gens[co] += 1;
+                    if co < 8 then mods &= 255 ^ ((cast(u64)1) << co);
+                    cs = (cs * 1000003 + (lat ^ mods)) & 0xFFFFFFFF;
+                } else {
+                    if ts - last_click < DBL_US { dbls += 1; } else { clicks += 1; }
+                    last_click = ts;
+                    drag ^= 1;
+                    hit := il_hit(mx, my, wx, wy, ww, wh, gstart, gitems);
+                    if hit != NW then hits += 1;
+                    cs = (cs * 1000003 + (lat ^ mods)) & 0xFFFFFFFF;
+                    cs = (cs * 1000003 + il_bubble(hit, wflags, wparent)) & 0xFFFFFFFF;
+                }
+            }
+            if gen >= EVENTS && head == tail break;
+        }
+        kb: u64 = 0;
+        for i: 0..7 { kb ^= keybits[i]; }
+        cs = (cs * 1000003 + mx) & 0xFFFFFFFF;
+        cs = (cs * 1000003 + my) & 0xFFFFFFFF;
+        cs = (cs * 1000003 + clicks) & 0xFFFFFFFF;
+        cs = (cs * 1000003 + dbls) & 0xFFFFFFFF;
+        cs = (cs * 1000003 + hits) & 0xFFFFFFFF;
+        cs = (cs * 1000003 + hoverchg) & 0xFFFFFFFF;
+        cs = (cs * 1000003 + cast(u64) hn) & 0xFFFFFFFF;
+        cs = (cs * 1000003 + kb) & 0xFFFFFFFF;
+    }
+    print("checksum %\n", cs);
+}
+
 streq :: (a: string, b: string) -> bool {
     if a.count != b.count return false;
     for i: 0..a.count-1 { if a[i] != b[i] return false; }
@@ -935,7 +1170,7 @@ streq :: (a: string, b: string) -> bool {
 main :: () {
     args := get_command_line_arguments();
     if args.count < 2 {
-        print("usage: main <fib|mandelbrot|matmul|sieve|sort|collatz|raster|ptrchase|hash|bst|rle|base64|dispatch|nbody|stream|nqueens|life|hashmap|sha256|transpose|editdist|lz|crc32>\n");
+        print("usage: main <fib|mandelbrot|matmul|sieve|sort|collatz|raster|ptrchase|hash|bst|rle|base64|dispatch|nbody|stream|nqueens|life|hashmap|sha256|transpose|editdist|lz|crc32|inputlat>\n");
         return;
     }
     name := args[1];
@@ -962,5 +1197,6 @@ main :: () {
     else if streq(name, "editdist") then bench_editdist();
     else if streq(name, "lz") then bench_lz();
     else if streq(name, "crc32") then bench_crc32();
+    else if streq(name, "inputlat") then bench_inputlat();
     else print("unknown benchmark: %\n", name);
 }
