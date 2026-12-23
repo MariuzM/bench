@@ -47,22 +47,22 @@ static void bench_mandelbrot(void) {
 }
 
 static void bench_matmul(void) {
-    const size_t N = 512;
-    int64_t *a = malloc(N * N * sizeof(int64_t));
-    int64_t *b = malloc(N * N * sizeof(int64_t));
-    int64_t *c = malloc(N * N * sizeof(int64_t));
+    const size_t N = 1024;
+    int32_t *a = malloc(N * N * sizeof(int32_t));
+    int32_t *b = malloc(N * N * sizeof(int32_t));
+    int32_t *c = malloc(N * N * sizeof(int32_t));
 
     for (size_t i = 0; i < N; i++) {
         for (size_t j = 0; j < N; j++) {
-            a[i * N + j] = (int64_t)((i * j) % 7) - 3;
-            b[i * N + j] = (int64_t)((i + j) % 5) - 2;
+            a[i * N + j] = (int32_t)((i * j) % 7) - 3;
+            b[i * N + j] = (int32_t)((i + j) % 5) - 2;
             c[i * N + j] = 0;
         }
     }
 
     for (size_t i = 0; i < N; i++) {
         for (size_t k = 0; k < N; k++) {
-            int64_t aik = a[i * N + k];
+            int32_t aik = a[i * N + k];
             for (size_t j = 0; j < N; j++) {
                 c[i * N + j] += aik * b[k * N + j];
             }
@@ -492,7 +492,9 @@ static void bench_dispatch(void) {
         code[i] = (uint8_t)((x & 0x7FFFFFFFu) % 4u);
         operand[i] = x;
     }
-    uint32_t (*fns[4])(uint32_t, uint32_t) = {op_add, op_xor, op_mul, op_sub};
+    uint32_t (*ops[4])(uint32_t, uint32_t) = {op_add, op_xor, op_mul, op_sub};
+    uint32_t (*fns[4])(uint32_t, uint32_t);
+    for (uint32_t k = 0; k < 4; k++) fns[(k + x) % 4u] = ops[k];
     uint32_t acc = 2166136261u;
     for (int r = 0; r < R; r++) {
         for (size_t i = 0; i < N; i++) {
@@ -620,14 +622,16 @@ static void bench_life(void) {
         for (int y = 0; y < H; y++) {
             int ym = y == 0 ? H - 1 : y - 1;
             int yp = y == H - 1 ? 0 : y + 1;
+            const uint8_t *up = cur + ym * W, *mid = cur + y * W, *down = cur + yp * W;
+            uint8_t *row = nxt + y * W;
             for (int xx = 0; xx < W; xx++) {
                 int xm = xx == 0 ? W - 1 : xx - 1;
                 int xp = xx == W - 1 ? 0 : xx + 1;
-                int n = cur[ym * W + xm] + cur[ym * W + xx] + cur[ym * W + xp]
-                      + cur[y * W + xm] + cur[y * W + xp]
-                      + cur[yp * W + xm] + cur[yp * W + xx] + cur[yp * W + xp];
-                uint8_t alive = cur[y * W + xx];
-                nxt[y * W + xx] = (n == 3 || (alive && n == 2)) ? 1 : 0;
+                int n = up[xm] + up[xx] + up[xp]
+                      + mid[xm] + mid[xp]
+                      + down[xm] + down[xx] + down[xp];
+                uint8_t alive = mid[xx];
+                row[xx] = (n == 3 || (alive && n == 2)) ? 1 : 0;
             }
         }
         uint8_t *tmp = cur; cur = nxt; nxt = tmp;

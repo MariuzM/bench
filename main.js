@@ -47,7 +47,7 @@ function benchMandelbrot() {
 }
 
 function benchMatmul() {
-  const N = 512
+  const N = 1024
   const a = new Int32Array(N * N),
     b = new Int32Array(N * N),
     c = new Int32Array(N * N)
@@ -114,19 +114,18 @@ function quicksort(arr, lo, hi) {
 
 function benchSort() {
   const N = 3_000_000
-  const MASK64 = (1n << 64n) - 1n
   const arr = new BigInt64Array(N)
 
   let state = 88172645463325252n
   for (let i = 0; i < N; i++) {
-    state = (state * 6364136223846793005n + 1442695040888963407n) & MASK64
+    state = BigInt.asUintN(64, state * 6364136223846793005n + 1442695040888963407n)
     arr[i] = state & 0x7fffffffffffffffn
   }
 
   quicksort(arr, 0, N - 1)
 
   let cs = 0n
-  for (let i = 0; i < N; i++) cs = (cs * 1000003n + arr[i]) & MASK64
+  for (let i = 0; i < N; i++) cs = BigInt.asUintN(64, cs * 1000003n + arr[i])
   console.log('checksum ' + cs.toString())
 }
 
@@ -492,20 +491,22 @@ function benchDispatch() {
   const N = 4000000
   const R = 32
   const code = new Uint8Array(N)
-  const operand = new Uint32Array(N)
+  const operand = new Int32Array(N)
   let x = 55555
   for (let i = 0; i < N; i++) {
-    x = (Math.imul(x, 1664525) + 1013904223) >>> 0
+    x = (Math.imul(x, 1664525) + 1013904223) | 0
     code[i] = (x & 0x7fffffff) % 4
     operand[i] = x
   }
-  const fns = [
-    (a, b) => (a + b) >>> 0,
-    (a, b) => (a ^ b) >>> 0,
-    (a, b) => Math.imul(a, b | 1) >>> 0,
-    (a, b) => (a - b) >>> 0,
+  const ops = [
+    (a, b) => (a + b) | 0,
+    (a, b) => a ^ b,
+    (a, b) => Math.imul(a, b | 1),
+    (a, b) => (a - b) | 0,
   ]
-  let acc = 2166136261
+  const fns = new Array(4)
+  for (let k = 0; k < 4; k++) fns[(k + (x >>> 0)) % 4] = ops[k]
+  let acc = 2166136261 | 0
   for (let r = 0; r < R; r++) {
     for (let i = 0; i < N; i++) {
       acc = fns[code[i]](acc, operand[i])
@@ -520,10 +521,10 @@ function benchCollatz() {
   for (let i = 1; i <= N; i++) {
     let n = i,
       steps = 0
-    // Parity via `% 2`, not bitwise `& 1`: trajectory values exceed 2^31 and
-    // JS bitwise operators truncate to 32 bits, which would be wrong here.
+    // Parity via `& 1`: trajectory values exceed 2^31, but truncating to 32 bits
+    // keeps the low bit, and a float `% 2` is several times slower.
     while (n !== 1) {
-      n = n % 2 === 0 ? n / 2 : 3 * n + 1
+      n = (n & 1) === 0 ? n / 2 : 3 * n + 1
       steps++
     }
     total += steps
@@ -658,20 +659,16 @@ function benchLife() {
     for (let y = 0; y < H; y++) {
       const ym = y === 0 ? H - 1 : y - 1
       const yp = y === H - 1 ? 0 : y + 1
+      const up = cur.subarray(ym * W, ym * W + W)
+      const mid = cur.subarray(y * W, y * W + W)
+      const down = cur.subarray(yp * W, yp * W + W)
+      const row = nxt.subarray(y * W, y * W + W)
       for (let cx = 0; cx < W; cx++) {
         const xm = cx === 0 ? W - 1 : cx - 1
         const xp = cx === W - 1 ? 0 : cx + 1
-        const n =
-          cur[ym * W + xm] +
-          cur[ym * W + cx] +
-          cur[ym * W + xp] +
-          cur[y * W + xm] +
-          cur[y * W + xp] +
-          cur[yp * W + xm] +
-          cur[yp * W + cx] +
-          cur[yp * W + xp]
-        const alive = cur[y * W + cx]
-        nxt[y * W + cx] = n === 3 || (alive && n === 2) ? 1 : 0
+        const n = up[xm] + up[cx] + up[xp] + mid[xm] + mid[xp] + down[xm] + down[cx] + down[xp]
+        const alive = mid[cx]
+        row[cx] = n === 3 || (alive && n === 2) ? 1 : 0
       }
     }
     const tmp = cur
@@ -690,10 +687,10 @@ function benchHashmap() {
   const SIZE = 1 << 24
   const MASK = SIZE - 1
   const keys = new Uint32Array(SIZE)
-  const vals = new Uint32Array(SIZE)
+  const vals = new Int32Array(SIZE)
   let x = 33331
   for (let n = 0; n < M; n++) {
-    x = (Math.imul(x, 1664525) + 1013904223) >>> 0
+    x = (Math.imul(x, 1664525) + 1013904223) | 0
     const key = ((x & 0x7fffffff) | 1) >>> 0
     let idx = key & MASK
     for (;;) {
@@ -703,7 +700,7 @@ function benchHashmap() {
         break
       }
       if (keys[idx] === key) {
-        vals[idx] = (vals[idx] + x) >>> 0
+        vals[idx] = (vals[idx] + x) | 0
         break
       }
       idx = (idx + 1) & MASK
@@ -712,7 +709,7 @@ function benchHashmap() {
   let y = 99989
   let acc = 0
   for (let q = 0; q < Q; q++) {
-    y = (Math.imul(y, 1664525) + 1013904223) >>> 0
+    y = (Math.imul(y, 1664525) + 1013904223) | 0
     const key = ((y & 0x7fffffff) | 1) >>> 0
     let idx = key & MASK
     let steps = 0
@@ -720,18 +717,18 @@ function benchHashmap() {
       steps++
       if (keys[idx] === 0) break
       if (keys[idx] === key) {
-        acc = (acc + vals[idx]) >>> 0
+        acc = (acc + vals[idx]) | 0
         break
       }
       idx = (idx + 1) & MASK
     }
-    acc = (Math.imul(acc, 1000003) + steps) >>> 0
+    acc = (Math.imul(acc, 1000003) + steps) | 0
   }
   console.log('checksum ' + (acc >>> 0))
 }
 
 // --- SHA-256 (32-bit crypto mixing) -----------------------------------------
-const SHA_K = [
+const SHA_K = new Int32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98,
   0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
   0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8,
@@ -740,10 +737,10 @@ const SHA_K = [
   0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
   0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
   0xc67178f2,
-]
+])
 
 function rotr32(x, n) {
-  return ((x >>> n) | (x << (32 - n))) >>> 0
+  return (x >>> n) | (x << (32 - n))
 }
 
 function benchSha256() {
@@ -756,7 +753,7 @@ function benchSha256() {
     buf[i] = (x >>> 8) & 0xff
   }
   let cs = 0
-  const w = new Uint32Array(64)
+  const w = new Int32Array(64)
   for (let r = 0; r < R; r++) {
     let h0 = 0x6a09e667,
       h1 = 0xbb67ae85,
@@ -771,12 +768,12 @@ function benchSha256() {
       const base = blk * 64
       for (let t = 0; t < 16; t++) {
         const o = base + t * 4
-        w[t] = ((buf[o] << 24) | (buf[o + 1] << 16) | (buf[o + 2] << 8) | buf[o + 3]) >>> 0
+        w[t] = (buf[o] << 24) | (buf[o + 1] << 16) | (buf[o + 2] << 8) | buf[o + 3]
       }
       for (let t = 16; t < 64; t++) {
-        const s0 = (rotr32(w[t - 15], 7) ^ rotr32(w[t - 15], 18) ^ (w[t - 15] >>> 3)) >>> 0
-        const s1 = (rotr32(w[t - 2], 17) ^ rotr32(w[t - 2], 19) ^ (w[t - 2] >>> 10)) >>> 0
-        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0
+        const s0 = rotr32(w[t - 15], 7) ^ rotr32(w[t - 15], 18) ^ (w[t - 15] >>> 3)
+        const s1 = rotr32(w[t - 2], 17) ^ rotr32(w[t - 2], 19) ^ (w[t - 2] >>> 10)
+        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0
       }
       let a = h0,
         b = h1,
@@ -787,31 +784,31 @@ function benchSha256() {
         g = h6,
         hh = h7
       for (let t = 0; t < 64; t++) {
-        const S1 = (rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25)) >>> 0
-        const ch = ((e & f) ^ (~e & g)) >>> 0
-        const t1 = (hh + S1 + ch + SHA_K[t] + w[t]) >>> 0
-        const S0 = (rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22)) >>> 0
-        const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0
-        const t2 = (S0 + maj) >>> 0
+        const S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25)
+        const ch = (e & f) ^ (~e & g)
+        const t1 = (hh + S1 + ch + SHA_K[t] + w[t]) | 0
+        const S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22)
+        const maj = (a & b) ^ (a & c) ^ (b & c)
+        const t2 = (S0 + maj) | 0
         hh = g
         g = f
         f = e
-        e = (d + t1) >>> 0
+        e = (d + t1) | 0
         d = c
         c = b
         b = a
-        a = (t1 + t2) >>> 0
+        a = (t1 + t2) | 0
       }
-      h0 = (h0 + a) >>> 0
-      h1 = (h1 + b) >>> 0
-      h2 = (h2 + c) >>> 0
-      h3 = (h3 + d) >>> 0
-      h4 = (h4 + e) >>> 0
-      h5 = (h5 + f) >>> 0
-      h6 = (h6 + g) >>> 0
-      h7 = (h7 + hh) >>> 0
+      h0 = (h0 + a) | 0
+      h1 = (h1 + b) | 0
+      h2 = (h2 + c) | 0
+      h3 = (h3 + d) | 0
+      h4 = (h4 + e) | 0
+      h5 = (h5 + f) | 0
+      h6 = (h6 + g) | 0
+      h7 = (h7 + hh) | 0
     }
-    cs = (Math.imul(cs, 1000003) + ((h0 ^ h1 ^ h2 ^ h3 ^ h4 ^ h5 ^ h6 ^ h7) >>> 0)) >>> 0
+    cs = (Math.imul(cs, 1000003) + (h0 ^ h1 ^ h2 ^ h3 ^ h4 ^ h5 ^ h6 ^ h7)) | 0
   }
   console.log('checksum ' + (cs >>> 0))
 }

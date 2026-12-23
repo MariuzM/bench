@@ -47,18 +47,18 @@ bench_mandelbrot :: proc() {
 }
 
 bench_matmul :: proc() {
-	N :: 512
-	a := make([]i64, N * N)
-	b := make([]i64, N * N)
-	c := make([]i64, N * N)
+	N :: 1024
+	a := make([]i32, N * N)
+	b := make([]i32, N * N)
+	c := make([]i32, N * N)
 	defer delete(a)
 	defer delete(b)
 	defer delete(c)
 
 	for i := 0; i < N; i += 1 {
 		for j := 0; j < N; j += 1 {
-			a[i * N + j] = i64((i * j) % 7) - 3
-			b[i * N + j] = i64((i + j) % 5) - 2
+			a[i * N + j] = i32((i * j) % 7) - 3
+			b[i * N + j] = i32((i + j) % 5) - 2
 			c[i * N + j] = 0
 		}
 	}
@@ -73,7 +73,7 @@ bench_matmul :: proc() {
 	}
 
 	sum: i64 = 0
-	for i := 0; i < N * N; i += 1 do sum += c[i]
+	for i := 0; i < N * N; i += 1 do sum += i64(c[i])
 	fmt.printf("checksum %d\n", sum)
 }
 
@@ -489,7 +489,9 @@ bench_dispatch :: proc() {
 		code[i] = u8((x & 0x7FFFFFFF) % 4)
 		operand[i] = x
 	}
-	fns := [4]proc(_: u32, _: u32) -> u32{op_add, op_xor, op_mul, op_sub}
+	ops := [4]proc(_: u32, _: u32) -> u32{op_add, op_xor, op_mul, op_sub}
+	fns: [4]proc(_: u32, _: u32) -> u32
+	for k: u32 = 0; k < 4; k += 1 do fns[(k + x) % 4] = ops[k]
 	acc: u32 = 2166136261
 	for r := 0; r < R; r += 1 {
 		for i := 0; i < N; i += 1 do acc = fns[int(code[i])](acc, operand[i])
@@ -632,20 +634,22 @@ bench_life :: proc() {
 		for y := 0; y < H; y += 1 {
 			ym := y == 0 ? H - 1 : y - 1
 			yp := y == H - 1 ? 0 : y + 1
+			up, mid, down := cur[ym * W:][:W], cur[y * W:][:W], cur[yp * W:][:W]
+			row := nxt[y * W:][:W]
 			for xx := 0; xx < W; xx += 1 {
 				xm := xx == 0 ? W - 1 : xx - 1
 				xp := xx == W - 1 ? 0 : xx + 1
 				n :=
-					int(cur[ym * W + xm]) +
-					int(cur[ym * W + xx]) +
-					int(cur[ym * W + xp]) +
-					int(cur[y * W + xm]) +
-					int(cur[y * W + xp]) +
-					int(cur[yp * W + xm]) +
-					int(cur[yp * W + xx]) +
-					int(cur[yp * W + xp])
-				alive := cur[y * W + xx]
-				nxt[y * W + xx] = (n == 3 || (alive == 1 && n == 2)) ? 1 : 0
+					i32(up[xm]) +
+					i32(up[xx]) +
+					i32(up[xp]) +
+					i32(mid[xm]) +
+					i32(mid[xp]) +
+					i32(down[xm]) +
+					i32(down[xx]) +
+					i32(down[xp])
+				alive := mid[xx]
+				row[xx] = (n == 3 || (alive == 1 && n == 2)) ? 1 : 0
 			}
 		}
 		cur, nxt = nxt, cur

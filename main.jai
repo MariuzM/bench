@@ -48,15 +48,15 @@ bench_mandelbrot :: () {
 }
 
 bench_matmul :: () {
-    N :: 512;
-    a := NewArray(N * N, s64);
-    b := NewArray(N * N, s64);
-    c := NewArray(N * N, s64);
+    N :: 1024;
+    a := NewArray(N * N, s32);
+    b := NewArray(N * N, s32);
+    c := NewArray(N * N, s32);
 
     for i: 0..N-1 {
         for j: 0..N-1 {
-            a[i * N + j] = cast(s64)((i * j) % 7) - 3;
-            b[i * N + j] = cast(s64)((i + j) % 5) - 2;
+            a[i * N + j] = cast(s32)((i * j) % 7) - 3;
+            b[i * N + j] = cast(s32)((i + j) % 5) - 2;
             c[i * N + j] = 0;
         }
     }
@@ -77,15 +77,17 @@ bench_matmul :: () {
 
 bench_sieve :: () {
     N :: 50_000_000;
-    // 0 means prime, 1 means composite (NewArray zero-inits, so all prime).
-    sieve := NewArray(N, u8);
+    sieve := NewArray(N, u8, false);
+    memset(sieve.data, 1, N);
+    sieve[0] = 0;
+    sieve[1] = 0;
 
     i := 2;
     while i * i < N {
-        if sieve[i] == 0 {
+        if sieve[i] == 1 {
             j := i * i;
             while j < N {
-                sieve[j] = 1;
+                sieve[j] = 0;
                 j += i;
             }
         }
@@ -93,7 +95,7 @@ bench_sieve :: () {
     }
 
     count: u64 = 0;
-    for k: 2..N-1 if sieve[k] == 0 count += 1;
+    for k: 0..N-1 count += sieve[k];
     print("checksum %\n", count);
 }
 
@@ -310,22 +312,22 @@ bench_ptrchase :: () {
     order := NewArray(N, u32);
     next  := NewArray(N, u32);
     for i: 0..N-1 { order[i] = cast(u32) i; }
-    x: u64 = 1;
+    x: u32 = 1;
     i := N - 1;
     while i >= 1 {
-        x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
-        j := cast(s64)((x & 0x7FFFFFFF) % cast(u64)(i + 1));
+        x = x * 1664525 + 1013904223;
+        j := cast(s64)((x & 0x7FFFFFFF) % cast(u32)(i + 1));
         t := order[i];
         order[i] = order[j];
         order[j] = t;
         i -= 1;
     }
-    for k: 0..N-1 { next[cast(s64) order[k]] = order[(k + 1) % N]; }
-    sum: u64 = 0;
-    p:   s64 = 0;
+    for k: 0..N-1 { next[order[k]] = order[(k + 1) % N]; }
+    sum: u32 = 0;
+    p:   u32 = 0;
     for 0..HOPS-1 {
-        p   = cast(s64) next[p];
-        sum = (sum + cast(u64) p) & 0xFFFFFFFF;
+        p = next[p];
+        sum += p;
     }
     print("checksum %\n", sum);
 }
@@ -336,16 +338,16 @@ bench_hash :: () {
     N :: 32000000;
     R :: 4;
     buf := NewArray(N, u8);
-    x: u64 = 12345;
+    x: u32 = 12345;
     for i: 0..N-1 {
-        x      = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        x      = x * 1664525 + 1013904223;
         buf[i] = cast(u8)(x & 0xFF);
     }
-    h: u64 = 2166136261;
+    h: u32 = 2166136261;
     for r: 0..R-1 {
         for i: 0..N-1 {
-            h = h ^ cast(u64) buf[i];
-            h = (h * 16777619) & 0xFFFFFFFF;
+            h = h ^ cast(u32) buf[i];
+            h = h * 16777619;
         }
     }
     print("checksum %\n", h);
@@ -354,7 +356,7 @@ bench_hash :: () {
 // --- binary search tree -----------------------------------------------------
 
 BstNode :: struct {
-    key:   u64;
+    key:   u32;
     left:  *BstNode;
     right: *BstNode;
 }
@@ -363,9 +365,9 @@ bench_bst :: () {
     M :: 1000000;
     Q :: 1000000;
     root: *BstNode = null;
-    x:    u64 = 22222;
+    x:    u32 = 22222;
     for n: 0..M-1 {
-        x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        x = x * 1664525 + 1013904223;
         key := x & 0x7FFFFFFF;
         nn  := New(BstNode);
         nn.key = key;
@@ -384,12 +386,12 @@ bench_bst :: () {
             }
         }
     }
-    y:  u64 = 99991;
-    cs: u64 = 0;
+    y:  u32 = 99991;
+    cs: u32 = 0;
     for q: 0..Q-1 {
-        y = (y * 1664525 + 1013904223) & 0xFFFFFFFF;
+        y = y * 1664525 + 1013904223;
         key := y & 0x7FFFFFFF;
-        steps: u64 = 0;
+        steps: u32 = 0;
         cur := root;
         while cur != null {
             steps += 1;
@@ -397,7 +399,7 @@ bench_bst :: () {
             if key < cur.key then cur = cur.left;
             else cur = cur.right;
         }
-        cs = (cs * 1000003 + steps) & 0xFFFFFFFF;
+        cs = cs * 1000003 + steps;
     }
     print("checksum %\n", cs);
 }
@@ -408,11 +410,11 @@ bench_rle :: () {
     N :: 40000000;
     R :: 4;
     buf := NewArray(N, u8);
-    out := NewArray(2 * N, u8);
-    x: u64 = 33333;
+    out := NewArray(2 * N, u8, false);
+    x: u32 = 33333;
     i := 0;
     while i < N {
-        x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        x = x * 1664525 + 1013904223;
         v  := cast(u8)(x & 0xFF);
         rl := cast(s64)((x & 0x7FFFFFFF) % 16) + 1;
         c  := 0;
@@ -422,7 +424,7 @@ bench_rle :: () {
             c += 1;
         }
     }
-    h: u64 = 2166136261;
+    h: u32 = 2166136261;
     for r: 0..R-1 {
         o := 0;
         p := 0;
@@ -436,17 +438,17 @@ bench_rle :: () {
             p += run;
         }
         for k: 0..o-1 {
-            h = h ^ cast(u64) out[k];
-            h = (h * 16777619) & 0xFFFFFFFF;
+            h = h ^ cast(u32) out[k];
+            h = h * 16777619;
         }
-        h = h ^ cast(u64)(o % 256);
-        h = (h * 16777619) & 0xFFFFFFFF;
-        h = h ^ cast(u64)((o / 256) % 256);
-        h = (h * 16777619) & 0xFFFFFFFF;
-        h = h ^ cast(u64)((o / 65536) % 256);
-        h = (h * 16777619) & 0xFFFFFFFF;
-        h = h ^ cast(u64)((o / 16777216) % 256);
-        h = (h * 16777619) & 0xFFFFFFFF;
+        h = h ^ cast(u32)(o % 256);
+        h = h * 16777619;
+        h = h ^ cast(u32)((o / 256) % 256);
+        h = h * 16777619;
+        h = h ^ cast(u32)((o / 65536) % 256);
+        h = h * 16777619;
+        h = h ^ cast(u32)((o / 16777216) % 256);
+        h = h * 16777619;
     }
     print("checksum %\n", h);
 }
@@ -458,12 +460,12 @@ bench_base64 :: () {
     R :: 4;
     B64 := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     buf := NewArray(N, u8);
-    x: u64 = 44444;
+    x: u32 = 44444;
     for i: 0..N-1 {
-        x      = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        x      = x * 1664525 + 1013904223;
         buf[i] = cast(u8)(x & 0xFF);
     }
-    h: u64 = 2166136261;
+    h: u32 = 2166136261;
     for r: 0..R-1 {
         i := 0;
         while i + 2 < N {
@@ -474,14 +476,14 @@ bench_base64 :: () {
             i1 := (b0 & 3) * 16 + b1 / 16;
             i2 := (b1 & 15) * 4 + b2 / 64;
             i3 := b2 & 63;
-            h = h ^ cast(u64) B64[i0];
-            h = (h * 16777619) & 0xFFFFFFFF;
-            h = h ^ cast(u64) B64[i1];
-            h = (h * 16777619) & 0xFFFFFFFF;
-            h = h ^ cast(u64) B64[i2];
-            h = (h * 16777619) & 0xFFFFFFFF;
-            h = h ^ cast(u64) B64[i3];
-            h = (h * 16777619) & 0xFFFFFFFF;
+            h = h ^ cast(u32) B64[i0];
+            h = h * 16777619;
+            h = h ^ cast(u32) B64[i1];
+            h = h * 16777619;
+            h = h ^ cast(u32) B64[i2];
+            h = h * 16777619;
+            h = h ^ cast(u32) B64[i3];
+            h = h * 16777619;
             i += 3;
         }
     }
@@ -490,26 +492,28 @@ bench_base64 :: () {
 
 // --- indirect dispatch ------------------------------------------------------
 
-op_add :: (a: u64, b: u64) -> u64 { return (a + b) & 0xFFFFFFFF; }
-op_xor :: (a: u64, b: u64) -> u64 { return a ^ b; }
-op_mul :: (a: u64, b: u64) -> u64 { return (a * (b | 1)) & 0xFFFFFFFF; }
-op_sub :: (a: u64, b: u64) -> u64 { return (a - b) & 0xFFFFFFFF; }
+op_add :: (a: u32, b: u32) -> u32 { return a + b; }
+op_xor :: (a: u32, b: u32) -> u32 { return a ^ b; }
+op_mul :: (a: u32, b: u32) -> u32 { return a * (b | 1); }
+op_sub :: (a: u32, b: u32) -> u32 { return a - b; }
 
 bench_dispatch :: () {
     N :: 4000000;
     R :: 32;
     code    := NewArray(N, u8);
     operand := NewArray(N, u32);
-    x: u64 = 55555;
+    x: u32 = 55555;
     for i: 0..N-1 {
-        x          = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        x          = x * 1664525 + 1013904223;
         code[i]    = cast(u8)((x & 0x7FFFFFFF) % 4);
-        operand[i] = cast(u32) x;
+        operand[i] = x;
     }
-    fns: [4](a: u64, b: u64) -> u64 = .[op_add, op_xor, op_mul, op_sub];
-    acc: u64 = 2166136261;
+    ops: [4](a: u32, b: u32) -> u32 = .[op_add, op_xor, op_mul, op_sub];
+    fns: [4](a: u32, b: u32) -> u32;
+    for k: 0..3 { fns[(cast(u32) k + x) % 4] = ops[k]; }
+    acc: u32 = 2166136261;
     for r: 0..R-1 {
-        for i: 0..N-1 { acc = fns[cast(s64) code[i]](acc, cast(u64) operand[i]); }
+        for i: 0..N-1 { acc = fns[code[i]](acc, operand[i]); }
     }
     print("checksum %\n", acc);
 }
@@ -545,15 +549,15 @@ bench_nbody :: () {
     vy := NewArray(N, float64);
     vz := NewArray(N, float64);
     m  := NewArray(N, float64);
-    s: u64 = 7777;
+    s: u32 = 7777;
     for i: 0..N-1 {
-        s     = (s * 1664525 + 1013904223) & 0xFFFFFFFF;
+        s     = s * 1664525 + 1013904223;
         px[i] = (cast(float64)(s & 0xFFFF) / 65536.0) * 2.0 - 1.0;
-        s     = (s * 1664525 + 1013904223) & 0xFFFFFFFF;
+        s     = s * 1664525 + 1013904223;
         py[i] = (cast(float64)(s & 0xFFFF) / 65536.0) * 2.0 - 1.0;
-        s     = (s * 1664525 + 1013904223) & 0xFFFFFFFF;
+        s     = s * 1664525 + 1013904223;
         pz[i] = (cast(float64)(s & 0xFFFF) / 65536.0) * 2.0 - 1.0;
-        s     = (s * 1664525 + 1013904223) & 0xFFFFFFFF;
+        s     = s * 1664525 + 1013904223;
         m[i]  = cast(float64)(s & 0xFFFF) / 65536.0 + 0.1;
     }
     for step: 0..STEPS-1 {
@@ -588,11 +592,11 @@ bench_nbody :: () {
             pz[i] += vz[i] * DT;
         }
     }
-    cs: u64 = 0;
+    cs: u32 = 0;
     for i: 0..N-1 {
-        cs = (cs * 1000003 + (cast(u64)(cast(s64)(px[i] * 1024.0)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
-        cs = (cs * 1000003 + (cast(u64)(cast(s64)(py[i] * 1024.0)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
-        cs = (cs * 1000003 + (cast(u64)(cast(s64)(pz[i] * 1024.0)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
+        cs = cs * 1000003 + cast,trunc(u32)(cast(s64)(px[i] * 1024.0));
+        cs = cs * 1000003 + cast,trunc(u32)(cast(s64)(py[i] * 1024.0));
+        cs = cs * 1000003 + cast,trunc(u32)(cast(s64)(pz[i] * 1024.0));
     }
     print("checksum %\n", cs);
 }
@@ -604,29 +608,28 @@ bench_stream :: () {
     a := NewArray(N, u32);
     b := NewArray(N, u32);
     c := NewArray(N, u32);
-    x: u64 = 11111;
+    x: u32 = 11111;
     for i: 0..N-1 {
-        x    = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
-        b[i] = cast(u32) x;
-        x    = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
-        c[i] = cast(u32) x;
+        x    = x * 1664525 + 1013904223;
+        b[i] = x;
+        x    = x * 1664525 + 1013904223;
+        c[i] = x;
     }
     for r: 0..R-1 {
-        for i: 0..N-1 { a[i] = cast(u32)((cast(u64)b[i] + 3 * cast(u64)c[i]) & 0xFFFFFFFF); }
+        for i: 0..N-1 { a[i] = b[i] + 3 * c[i]; }
     }
-    cs: u64 = 0;
-    for i: 0..N-1 { cs = (cs * 1000003 + cast(u64)a[i]) & 0xFFFFFFFF; }
+    cs: u32 = 0;
+    for i: 0..N-1 { cs = cs * 1000003 + a[i]; }
     print("checksum %\n", cs);
 }
 
 // --- N-queens (backtracking recursion) --------------------------------------
-nq_solve :: (cols: u64, d1: u64, d2: u64, full: u64) -> u64 {
+nq_solve :: (cols: u32, d1: u32, d2: u32, full: u32) -> u64 {
     if cols == full return 1;
     count: u64 = 0;
-    avail := (0xFFFFFFFF ^ (cols | d1 | d2)) & full;
+    avail := (~(cols | d1 | d2)) & full;
     while avail != 0 {
-        neg := ((0xFFFFFFFF ^ avail) + 1) & 0xFFFFFFFF;
-        bit := avail & neg;
+        bit := avail & (~avail + 1);
         avail -= bit;
         count += nq_solve(cols | bit, ((d1 | bit) * 2) & full, (d2 | bit) / 2, full);
     }
@@ -634,7 +637,7 @@ nq_solve :: (cols: u64, d1: u64, d2: u64, full: u64) -> u64 {
 }
 
 bench_nqueens :: () {
-    full: u64 = (1 << 14) - 1;
+    full: u32 = (1 << 14) - 1;
     total := nq_solve(0, 0, 0, full);
     print("checksum %\n", total);
 }
@@ -646,31 +649,32 @@ bench_life :: () {
     T :: 300;
     cur := NewArray(W * H, u8);
     nxt := NewArray(W * H, u8);
-    x: u64 = 22221;
+    x: u32 = 22221;
     for i: 0..W*H-1 {
-        x      = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        x      = x * 1664525 + 1013904223;
         cur[i] = cast(u8)((x / 65536) & 1);
     }
     for gen: 0..T-1 {
         for y: 0..H-1 {
             ym := ifx y == 0 then H - 1 else y - 1;
             yp := ifx y == H - 1 then 0 else y + 1;
+            up, mid, down, row := cur.data + ym * W, cur.data + y * W, cur.data + yp * W, nxt.data + y * W;
             for cx: 0..W-1 {
                 xm := ifx cx == 0 then W - 1 else cx - 1;
                 xp := ifx cx == W - 1 then 0 else cx + 1;
-                n := cast(int) cur[ym * W + xm] + cast(int) cur[ym * W + cx] + cast(int) cur[ym * W + xp]
-                + cast(int) cur[y * W + xm] + cast(int) cur[y * W + xp]
-                + cast(int) cur[yp * W + xm] + cast(int) cur[yp * W + cx] + cast(int) cur[yp * W + xp];
-                alive := cur[y * W + cx];
-                nxt[y * W + cx] = cast(u8)(ifx (n == 3) || (alive == 1 && n == 2) then 1 else 0);
+                n := cast(s32) up[xm] + cast(s32) up[cx] + cast(s32) up[xp]
+                + cast(s32) mid[xm] + cast(s32) mid[xp]
+                + cast(s32) down[xm] + cast(s32) down[cx] + cast(s32) down[xp];
+                alive := mid[cx];
+                row[cx] = cast(u8)(ifx (n == 3) || (alive == 1 && n == 2) then 1 else 0);
             }
         }
         tmp := cur;
         cur = nxt;
         nxt = tmp;
     }
-    cs: u64 = 0;
-    for i: 0..W*H-1 { cs = (cs * 1000003 + cast(u64) cur[i]) & 0xFFFFFFFF; }
+    cs: u32 = 0;
+    for i: 0..W*H-1 { cs = cs * 1000003 + cast(u32) cur[i]; }
     print("checksum %\n", cs);
 }
 
@@ -682,81 +686,137 @@ bench_hashmap :: () {
     MASK :: SIZE - 1;
     keys := NewArray(SIZE, u32);
     vals := NewArray(SIZE, u32);
-    x: u64 = 33331;
+    x: u32 = 33331;
     for n: 0..M-1 {
-        x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        x = x * 1664525 + 1013904223;
         key := (x & 0x7FFFFFFF) | 1;
-        idx := cast(s64)(key & MASK);
+        idx := key & MASK;
         while true {
-            if keys[idx] == 0 { keys[idx] = cast(u32) key; vals[idx] = cast(u32) x; break; }
-            if keys[idx] == cast(u32) key { vals[idx] = cast(u32)((cast(u64)vals[idx] + x) & 0xFFFFFFFF); break; }
+            if keys[idx] == 0   { keys[idx] = key; vals[idx] = x; break; }
+            if keys[idx] == key { vals[idx] += x; break; }
             idx = (idx + 1) & MASK;
         }
     }
-    y:   u64 = 99989;
-    acc: u64 = 0;
+    y:   u32 = 99989;
+    acc: u32 = 0;
     for q: 0..Q-1 {
-        y = (y * 1664525 + 1013904223) & 0xFFFFFFFF;
+        y = y * 1664525 + 1013904223;
         key := (y & 0x7FFFFFFF) | 1;
-        idx := cast(s64)(key & MASK);
-        steps: u64 = 0;
+        idx := key & MASK;
+        steps: u32 = 0;
         while true {
             steps += 1;
             if keys[idx] == 0 break;
-            if keys[idx] == cast(u32) key { acc = (acc + cast(u64)vals[idx]) & 0xFFFFFFFF; break; }
+            if keys[idx] == key { acc += vals[idx]; break; }
             idx = (idx + 1) & MASK;
         }
-        acc = (acc * 1000003 + steps) & 0xFFFFFFFF;
+        acc = acc * 1000003 + steps;
     }
     print("checksum %\n", acc);
 }
 
 // --- SHA-256 (32-bit crypto mixing) -----------------------------------------
-rotr32 :: (x: u64, n: u64) -> u64 {
-    return ((x >> n) | (x << (32 - n))) & 0xFFFFFFFF;
+rotr32 :: (x: u32, n: u32) -> u32 {
+    return (x >> n) | (x << (32 - n));
 }
 
 bench_sha256 :: () {
     N :: 4000000;
     R :: 16;
-    k: [64]u64 = .[
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    k: [64]u32 = .[
+        0x428a2f98,
+        0x71374491,
+        0xb5c0fbcf,
+        0xe9b5dba5,
+        0x3956c25b,
+        0x59f111f1,
+        0x923f82a4,
+        0xab1c5ed5,
+        0xd807aa98,
+        0x12835b01,
+        0x243185be,
+        0x550c7dc3,
+        0x72be5d74,
+        0x80deb1fe,
+        0x9bdc06a7,
+        0xc19bf174,
+        0xe49b69c1,
+        0xefbe4786,
+        0x0fc19dc6,
+        0x240ca1cc,
+        0x2de92c6f,
+        0x4a7484aa,
+        0x5cb0a9dc,
+        0x76f988da,
+        0x983e5152,
+        0xa831c66d,
+        0xb00327c8,
+        0xbf597fc7,
+        0xc6e00bf3,
+        0xd5a79147,
+        0x06ca6351,
+        0x14292967,
+        0x27b70a85,
+        0x2e1b2138,
+        0x4d2c6dfc,
+        0x53380d13,
+        0x650a7354,
+        0x766a0abb,
+        0x81c2c92e,
+        0x92722c85,
+        0xa2bfe8a1,
+        0xa81a664b,
+        0xc24b8b70,
+        0xc76c51a3,
+        0xd192e819,
+        0xd6990624,
+        0xf40e3585,
+        0x106aa070,
+        0x19a4c116,
+        0x1e376c08,
+        0x2748774c,
+        0x34b0bcb5,
+        0x391c0cb3,
+        0x4ed8aa4a,
+        0x5b9cca4f,
+        0x682e6ff3,
+        0x748f82ee,
+        0x78a5636f,
+        0x84c87814,
+        0x8cc70208,
+        0x90befffa,
+        0xa4506ceb,
+        0xbef9a3f7,
+        0xc67178f2,
     ];
     buf := NewArray(N, u8);
-    x: u64 = 44441;
+    x: u32 = 44441;
     for i: 0..N-1 {
-        x      = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        x      = x * 1664525 + 1013904223;
         buf[i] = cast(u8)((x / 256) & 0xFF);
     }
-    cs: u64 = 0;
+    cs: u32 = 0;
     for r: 0..R-1 {
-        h0: u64 = 0x6a09e667;
-        h1: u64 = 0xbb67ae85;
-        h2: u64 = 0x3c6ef372;
-        h3: u64 = 0xa54ff53a;
-        h4: u64 = 0x510e527f;
-        h5: u64 = 0x9b05688c;
-        h6: u64 = 0x1f83d9ab;
-        h7: u64 = 0x5be0cd19;
+        h0: u32 = 0x6a09e667;
+        h1: u32 = 0xbb67ae85;
+        h2: u32 = 0x3c6ef372;
+        h3: u32 = 0xa54ff53a;
+        h4: u32 = 0x510e527f;
+        h5: u32 = 0x9b05688c;
+        h6: u32 = 0x1f83d9ab;
+        h7: u32 = 0x5be0cd19;
         nblocks := N / 64;
-        w: [64]u64;
+        w: [64]u32;
         for blk: 0..nblocks-1 {
             base := blk * 64;
             for t: 0..15 {
                 o := base + t * 4;
-                w[t] = ((cast(u64) buf[o]) << 24) | ((cast(u64) buf[o + 1]) << 16) | ((cast(u64) buf[o + 2]) << 8) | (cast(u64) buf[o + 3]);
+                w[t] = ((cast(u32) buf[o]) << 24) | ((cast(u32) buf[o + 1]) << 16) | ((cast(u32) buf[o + 2]) << 8) | (cast(u32) buf[o + 3]);
             }
             for t: 16..63 {
                 s0 := rotr32(w[t - 15], 7) ^ rotr32(w[t - 15], 18) ^ (w[t - 15] >> 3);
                 s1 := rotr32(w[t - 2], 17) ^ rotr32(w[t - 2], 19) ^ (w[t - 2] >> 10);
-                w[t] = (w[t - 16] + s0 + w[t - 7] + s1) & 0xFFFFFFFF;
+                w[t] = w[t - 16] + s0 + w[t - 7] + s1;
             }
             a  := h0;
             b  := h1;
@@ -768,30 +828,30 @@ bench_sha256 :: () {
             hh := h7;
             for t: 0..63 {
                 S1  := rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
-                ch  := (e & f) ^ ((0xFFFFFFFF ^ e) & g);
-                t1  := (hh + S1 + ch + k[t] + w[t]) & 0xFFFFFFFF;
+                ch  := (e & f) ^ ((~e) & g);
+                t1  := hh + S1 + ch + k[t] + w[t];
                 S0  := rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
                 maj := (a & b) ^ (a & c) ^ (b & c);
-                t2  := (S0 + maj) & 0xFFFFFFFF;
+                t2  := S0 + maj;
                 hh = g;
                 g  = f;
                 f  = e;
-                e  = (d + t1) & 0xFFFFFFFF;
+                e  = d + t1;
                 d  = c;
                 c  = b;
                 b  = a;
-                a  = (t1 + t2) & 0xFFFFFFFF;
+                a  = t1 + t2;
             }
-            h0 = (h0 + a) & 0xFFFFFFFF;
-            h1 = (h1 + b) & 0xFFFFFFFF;
-            h2 = (h2 + c) & 0xFFFFFFFF;
-            h3 = (h3 + d) & 0xFFFFFFFF;
-            h4 = (h4 + e) & 0xFFFFFFFF;
-            h5 = (h5 + f) & 0xFFFFFFFF;
-            h6 = (h6 + g) & 0xFFFFFFFF;
-            h7 = (h7 + hh) & 0xFFFFFFFF;
+            h0 = h0 + a;
+            h1 = h1 + b;
+            h2 = h2 + c;
+            h3 = h3 + d;
+            h4 = h4 + e;
+            h5 = h5 + f;
+            h6 = h6 + g;
+            h7 = h7 + hh;
         }
-        cs = (cs * 1000003 + (h0 ^ h1 ^ h2 ^ h3 ^ h4 ^ h5 ^ h6 ^ h7)) & 0xFFFFFFFF;
+        cs = cs * 1000003 + (h0 ^ h1 ^ h2 ^ h3 ^ h4 ^ h5 ^ h6 ^ h7);
     }
     print("checksum %\n", cs);
 }
@@ -802,10 +862,10 @@ bench_transpose :: () {
     R    :: 6;
     src := NewArray(NDIM * NDIM, u32);
     dst := NewArray(NDIM * NDIM, u32);
-    x: u64 = 55551;
+    x: u32 = 55551;
     for i: 0..NDIM*NDIM-1 {
-        x      = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
-        src[i] = cast(u32) x;
+        x      = x * 1664525 + 1013904223;
+        src[i] = x;
     }
     for r: 0..R-1 {
         for i: 0..NDIM-1 {
@@ -815,13 +875,13 @@ bench_transpose :: () {
         src = dst;
         dst = tmp;
     }
-    cs: u64 = 0;
-    for i: 0..NDIM*NDIM-1 { cs = (cs * 1000003 + cast(u64) src[i]) & 0xFFFFFFFF; }
+    cs: u32 = 0;
+    for i: 0..NDIM*NDIM-1 { cs = cs * 1000003 + src[i]; }
     print("checksum %\n", cs);
 }
 
 // --- edit distance (dynamic programming) ------------------------------------
-edit_min3 :: (a: s64, b: s64, c: s64) -> s64 {
+edit_min3 :: (a: s32, b: s32, c: s32) -> s32 {
     m := ifx a < b then a else b;
     return ifx m < c then m else c;
 }
@@ -831,29 +891,29 @@ bench_editdist :: () {
     LB :: 16000;
     a    := NewArray(LA, u8);
     b    := NewArray(LB, u8);
-    prev := NewArray(LB + 1, s64);
-    cur  := NewArray(LB + 1, s64);
-    x: u64 = 66661;
+    prev := NewArray(LB + 1, s32);
+    cur  := NewArray(LB + 1, s32);
+    x: u32 = 66661;
     for i: 0..LA-1 {
-        x    = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        x    = x * 1664525 + 1013904223;
         a[i] = cast(u8)((x / 65536) % 4);
     }
     for i: 0..LB-1 {
-        x    = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        x    = x * 1664525 + 1013904223;
         b[i] = cast(u8)((x / 65536) % 4);
     }
-    for j: 0..LB { prev[j] = cast(s64) j; }
+    for j: 0..LB { prev[j] = cast(s32) j; }
     for i: 1..LA {
-        cur[0] = cast(s64) i;
+        cur[0] = cast(s32) i;
         for j: 1..LB {
-            cost: s64 = ifx a[i - 1] == b[j - 1] then 0 else 1;
+            cost: s32 = ifx a[i - 1] == b[j - 1] then cast(s32) 0 else 1;
             cur[j] = edit_min3(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
         }
         tmp := prev;
         prev = cur;
         cur  = tmp;
     }
-    print("checksum %\n", cast(u64) prev[LB]);
+    print("checksum %\n", cast(u32) prev[LB]);
 }
 
 // --- LZ77 greedy compressor -------------------------------------------------
@@ -862,12 +922,12 @@ bench_lz :: () {
     WIN    :: 512;
     MAXLEN :: 64;
     buf := NewArray(N, u8);
-    x: u64 = 77771;
+    x: u32 = 77771;
     for i: 0..N-1 {
-        x      = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        x      = x * 1664525 + 1013904223;
         buf[i] = cast(u8)((x / 65536) % 8);
     }
-    h: u64 = 2166136261;
+    h: u32 = 2166136261;
     p := 0;
     while p < N {
         lo      := ifx p > WIN then p - WIN else 0;
@@ -881,16 +941,16 @@ bench_lz :: () {
             sidx += 1;
         }
         if bestlen >= 3 {
-            h = h ^ cast(u64)(bestoff & 0xFF);
-            h = (h * 16777619) & 0xFFFFFFFF;
-            h = h ^ cast(u64)((bestoff / 256) & 0xFF);
-            h = (h * 16777619) & 0xFFFFFFFF;
-            h = h ^ cast(u64)(bestlen & 0xFF);
-            h = (h * 16777619) & 0xFFFFFFFF;
+            h = h ^ cast(u32)(bestoff & 0xFF);
+            h = h * 16777619;
+            h = h ^ cast(u32)((bestoff / 256) & 0xFF);
+            h = h * 16777619;
+            h = h ^ cast(u32)(bestlen & 0xFF);
+            h = h * 16777619;
             p += bestlen;
         } else {
-            h = h ^ cast(u64) buf[p];
-            h = (h * 16777619) & 0xFFFFFFFF;
+            h = h ^ cast(u32) buf[p];
+            h = h * 16777619;
             p += 1;
         }
     }
@@ -901,33 +961,33 @@ bench_lz :: () {
 bench_crc32 :: () {
     N :: 16000000;
     R :: 8;
-    table: [256]u64;
+    table: [256]u32;
     for i: 0..255 {
-        c: u64 = cast(u64) i;
+        c: u32 = cast(u32) i;
         for kk: 0..7 {
-            if (c & 1) == 1 then c = (0xEDB88320 ^ (c >> 1)) & 0xFFFFFFFF;
+            if (c & 1) == 1 then c = 0xEDB88320 ^ (c >> 1);
             else c = c >> 1;
         }
         table[i] = c;
     }
     buf := NewArray(N, u8);
-    x: u64 = 88881;
+    x: u32 = 88881;
     for i: 0..N-1 {
-        x      = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        x      = x * 1664525 + 1013904223;
         buf[i] = cast(u8)((x / 65536) & 0xFF);
     }
-    cs: u64 = 0;
+    cs: u32 = 0;
     for r: 0..R-1 {
-        crc: u64 = 0xFFFFFFFF;
-        for i: 0..N-1 { crc = table[cast(s64)((crc ^ cast(u64) buf[i]) & 0xFF)] ^ (crc >> 8); }
+        crc: u32 = 0xFFFFFFFF;
+        for i: 0..N-1 { crc = table[cast(s64)((crc ^ cast(u32) buf[i]) & 0xFF)] ^ (crc >> 8); }
         crc = crc ^ 0xFFFFFFFF;
-        cs  = (cs * 1000003 + crc) & 0xFFFFFFFF;
+        cs  = cs * 1000003 + crc;
     }
     print("checksum %\n", cs);
 }
 
 // --- input latency (simulated event pipeline) --------------------------------
-il_push :: (hd: []u64, hc: []u64, hg: []u64, hn: s64, d: u64, c: u64, g: u64) -> s64 {
+il_push :: (hd: []u32, hc: []u32, hg: []u32, hn: u32, d: u32, c: u32, g: u32) -> u32 {
     i := hn;
     hd[i] = d;
     hc[i] = c;
@@ -935,15 +995,21 @@ il_push :: (hd: []u64, hc: []u64, hg: []u64, hn: s64, d: u64, c: u64, g: u64) ->
     while i > 0 {
         p := (i - 1) / 2;
         if hd[p] <= hd[i] break;
-        t := hd[p]; hd[p] = hd[i]; hd[i] = t;
-        t2 := hc[p]; hc[p] = hc[i]; hc[i] = t2;
-        t3 := hg[p]; hg[p] = hg[i]; hg[i] = t3;
-        i = p;
+        t := hd[p];
+        hd[p] = hd[i];
+        hd[i] = t;
+        t2 := hc[p];
+        hc[p] = hc[i];
+        hc[i] = t2;
+        t3 := hg[p];
+        hg[p] = hg[i];
+        hg[i] = t3;
+        i     = p;
     }
     return hn + 1;
 }
 
-il_hit :: (mx: u64, my: u64, wx: []u64, wy: []u64, ww: []u64, wh: []u64, gstart: []u64, gitems: []u64) -> u64 {
+il_hit :: (mx: u32, my: u32, wx: []u32, wy: []u32, ww: []u32, wh: []u32, gstart: []u32, gitems: []u32) -> u32 {
     c := (my / 80) * 16 + mx / 80;
     k := gstart[c + 1];
     while k > gstart[c] {
@@ -954,12 +1020,12 @@ il_hit :: (mx: u64, my: u64, wx: []u64, wy: []u64, ww: []u64, wh: []u64, gstart:
     return 1024;
 }
 
-il_bubble :: (hit: u64, wflags: []u64, wparent: []u64) -> u64 {
+il_bubble :: (hit: u32, wflags: []u32, wparent: []u32) -> u32 {
     if hit >= 1024 return 0;
-    acc: u64 = 0;
+    acc: u32 = 0;
     node := hit;
     while true {
-        acc = (acc * 31 + wflags[node]) & 0xFFFFFFFF;
+        acc = acc * 31 + wflags[node];
         if node == 0 break;
         node = wparent[node];
     }
@@ -975,37 +1041,37 @@ bench_inputlat :: () {
     REP_DELAY :: 400000;
     REP_IVAL  :: 100000;
     NW        :: 1024;
-    qts:   [256]u64;
-    qtype: [256]u64;
-    qcode: [256]u64;
-    wx      := NewArray(1024, u64);
-    wy      := NewArray(1024, u64);
-    ww      := NewArray(1024, u64);
-    wh      := NewArray(1024, u64);
-    wflags  := NewArray(1024, u64);
-    wparent := NewArray(1024, u64);
-    gstart  := NewArray(161, u64);
-    gcur    := NewArray(161, u64);
-    gitems  := NewArray(10240, u64);
-    hdue    := NewArray(8192, u64);
-    hcode   := NewArray(8192, u64);
-    hgen    := NewArray(8192, u64);
-    gens    := NewArray(256, u64);
-    keybits: [8]u64;
-    cs: u64 = 0;
-    x:  u64 = 66667;
+    qts:   [256]u32;
+    qtype: [256]u32;
+    qcode: [256]u32;
+    wx      := NewArray(1024, u32);
+    wy      := NewArray(1024, u32);
+    ww      := NewArray(1024, u32);
+    wh      := NewArray(1024, u32);
+    wflags  := NewArray(1024, u32);
+    wparent := NewArray(1024, u32);
+    gstart  := NewArray(161, u32);
+    gcur    := NewArray(161, u32);
+    gitems  := NewArray(10240, u32);
+    hdue    := NewArray(8192, u32);
+    hcode   := NewArray(8192, u32);
+    hgen    := NewArray(8192, u32);
+    gens    := NewArray(256, u32);
+    keybits: [8]u32;
+    cs:      u32 = 0;
+    x:       u32 = 66667;
     for round: 0..ROUNDS-1 {
         wparent[0] = 0;
         for i: 0..NW-1 {
-            if i > 0 then wparent[i] = cast(u64)((i - 1) / 4);
-            x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
-            wx[i] = (x >> 4) % 1216;
-            x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
-            wy[i] = (x >> 4) % 736;
-            x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
-            ww[i] = 16 + (x >> 4) % 112;
-            x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
-            wh[i] = 16 + (x >> 4) % 80;
+            if i > 0 then wparent[i] = cast(u32)((i - 1) / 4);
+            x         = x * 1664525 + 1013904223;
+            wx[i]     = (x >> 4) % 1216;
+            x         = x * 1664525 + 1013904223;
+            wy[i]     = (x >> 4) % 736;
+            x         = x * 1664525 + 1013904223;
+            ww[i]     = 16 + (x >> 4) % 112;
+            x         = x * 1664525 + 1013904223;
+            wh[i]     = 16 + (x >> 4) % 80;
             wflags[i] = (x >> 8) & 255;
         }
         for c: 0..160 { gstart[c] = 0; }
@@ -1039,32 +1105,32 @@ bench_inputlat :: () {
             while cy <= cy1 {
                 cx := cx0;
                 while cx <= cx1 {
-                    gitems[gcur[cy * 16 + cx]] = cast(u64) i;
+                    gitems[gcur[cy * 16 + cx]] = cast(u32) i;
                     gcur[cy * 16 + cx] += 1;
                     cx += 1;
                 }
                 cy += 1;
             }
         }
-        for i: 0..7 { keybits[i] = 0; }
+        for i: 0..7   { keybits[i] = 0; }
         for i: 0..255 { gens[i] = 0; }
-        hn:         s64 = 0;
-        head:       s64 = 0;
-        tail:       s64 = 0;
-        mods:       u64 = 0;
-        mx:         u64 = 640;
-        my:         u64 = 400;
-        drag:       u64 = 0;
-        hover:      u64 = 1024;
-        last_click: u64 = 0;
-        clicks:     u64 = 0;
-        dbls:       u64 = 0;
-        hits:       u64 = 0;
-        hoverchg:   u64 = 0;
-        gen:        s64 = 0;
-        frame:      u64 = 0;
-        handled:    u64 = 0;
-        x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+        hn:         u32 = 0;
+        head:       u32 = 0;
+        tail:       u32 = 0;
+        mods:       u32 = 0;
+        mx:         u32 = 640;
+        my:         u32 = 400;
+        drag:       u32 = 0;
+        hover:      u32 = 1024;
+        last_click: u32 = 0;
+        clicks:     u32 = 0;
+        dbls:       u32 = 0;
+        hits:       u32 = 0;
+        hoverchg:   u32 = 0;
+        gen:        u32 = 0;
+        frame:      u32 = 0;
+        handled:    u32 = 0;
+        x = x * 1664525 + 1013904223;
         ev_ts   := 100 + (x >> 7) % 2900;
         ev_tb   := x & 7;
         ev_code := (x >> 24) & 255;
@@ -1076,9 +1142,9 @@ bench_inputlat :: () {
                 qcode[tail & 255] = ev_code;
                 tail += 1;
                 gen += 1;
-                x = (x * 1664525 + 1013904223) & 0xFFFFFFFF;
+                x = x * 1664525 + 1013904223;
                 ev_ts += 100 + (x >> 7) % 2900;
-                ev_tb = x & 7;
+                ev_tb   = x & 7;
                 ev_code = (x >> 24) & 255;
             }
             if handled < frame then handled = frame;
@@ -1087,25 +1153,31 @@ bench_inputlat :: () {
                 rc  := hcode[0];
                 rg  := hgen[0];
                 hn -= 1;
-                hdue[0] = hdue[hn];
+                hdue[0]  = hdue[hn];
                 hcode[0] = hcode[hn];
-                hgen[0] = hgen[hn];
-                si: s64 = 0;
+                hgen[0]  = hgen[hn];
+                si: u32 = 0;
                 while true {
                     l := si * 2 + 1;
                     if l >= hn break;
                     sm := l;
                     if l + 1 < hn && hdue[l + 1] < hdue[l] then sm = l + 1;
                     if hdue[si] <= hdue[sm] break;
-                    t := hdue[si]; hdue[si] = hdue[sm]; hdue[sm] = t;
-                    t2 := hcode[si]; hcode[si] = hcode[sm]; hcode[sm] = t2;
-                    t3 := hgen[si]; hgen[si] = hgen[sm]; hgen[sm] = t3;
-                    si = sm;
+                    t := hdue[si];
+                    hdue[si] = hdue[sm];
+                    hdue[sm] = t;
+                    t2 := hcode[si];
+                    hcode[si] = hcode[sm];
+                    hcode[sm] = t2;
+                    t3 := hgen[si];
+                    hgen[si] = hgen[sm];
+                    hgen[sm] = t3;
+                    si       = sm;
                 }
                 if gens[rc] == rg && ((keybits[rc >> 5] >> (rc & 31)) & 1) != 0 {
                     handled += PROC_US;
                     lat := handled - due;
-                    cs = (cs * 1000003 + (lat ^ rc)) & 0xFFFFFFFF;
+                    cs = cs * 1000003 + (lat ^ rc);
                     hn = il_push(hdue, hcode, hgen, hn, due + REP_IVAL, rc, rg);
                 }
             }
@@ -1122,41 +1194,49 @@ bench_inputlat :: () {
                     hit := il_hit(mx, my, wx, wy, ww, wh, gstart, gitems);
                     if hit != hover { hoverchg += 1; hover = hit; }
                     if drag != 0 then hits += 1;
-                    cs = (cs * 1000003 + (lat ^ mods)) & 0xFFFFFFFF;
-                    cs = (cs * 1000003 + il_bubble(hit, wflags, wparent)) & 0xFFFFFFFF;
+                    cs = cs * 1000003 + (lat ^ mods);
+                    cs = cs * 1000003 + il_bubble(hit, wflags, wparent);
                 } else if tb < 6 {
-                    keybits[co >> 5] |= (cast(u64)1) << (co & 31);
+                    keybits[co >> 5] |= (cast(u32)1) << (co & 31);
                     gens[co] += 1;
-                    if co < 8 then mods |= (cast(u64)1) << co;
-                    if co < 32 then hn = il_push(hdue, hcode, hgen, hn, ts + REP_DELAY, co, gens[co]);
-                    cs = (cs * 1000003 + (lat ^ mods)) & 0xFFFFFFFF;
+                    if co < 8 then mods |= (cast(u32)1) << co;
+                    if co < 32 then hn = il_push(
+                        hdue,
+                        hcode,
+                        hgen,
+                        hn,
+                        ts + REP_DELAY,
+                        co,
+                        gens[co],
+                    );
+                    cs = cs * 1000003 + (lat ^ mods);
                 } else if tb == 6 {
-                    keybits[co >> 5] &= 0xFFFFFFFF ^ ((cast(u64)1) << (co & 31));
+                    keybits[co >> 5] &= ~((cast(u32)1) << (co & 31));
                     gens[co] += 1;
-                    if co < 8 then mods &= 255 ^ ((cast(u64)1) << co);
-                    cs = (cs * 1000003 + (lat ^ mods)) & 0xFFFFFFFF;
+                    if co < 8 then mods &= ~((cast(u32)1) << co);
+                    cs = cs * 1000003 + (lat ^ mods);
                 } else {
                     if ts - last_click < DBL_US { dbls += 1; } else { clicks += 1; }
                     last_click = ts;
                     drag ^= 1;
                     hit := il_hit(mx, my, wx, wy, ww, wh, gstart, gitems);
                     if hit != NW then hits += 1;
-                    cs = (cs * 1000003 + (lat ^ mods)) & 0xFFFFFFFF;
-                    cs = (cs * 1000003 + il_bubble(hit, wflags, wparent)) & 0xFFFFFFFF;
+                    cs = cs * 1000003 + (lat ^ mods);
+                    cs = cs * 1000003 + il_bubble(hit, wflags, wparent);
                 }
             }
             if gen >= EVENTS && head == tail break;
         }
-        kb: u64 = 0;
+        kb: u32 = 0;
         for i: 0..7 { kb ^= keybits[i]; }
-        cs = (cs * 1000003 + mx) & 0xFFFFFFFF;
-        cs = (cs * 1000003 + my) & 0xFFFFFFFF;
-        cs = (cs * 1000003 + clicks) & 0xFFFFFFFF;
-        cs = (cs * 1000003 + dbls) & 0xFFFFFFFF;
-        cs = (cs * 1000003 + hits) & 0xFFFFFFFF;
-        cs = (cs * 1000003 + hoverchg) & 0xFFFFFFFF;
-        cs = (cs * 1000003 + cast(u64) hn) & 0xFFFFFFFF;
-        cs = (cs * 1000003 + kb) & 0xFFFFFFFF;
+        cs = cs * 1000003 + mx;
+        cs = cs * 1000003 + my;
+        cs = cs * 1000003 + clicks;
+        cs = cs * 1000003 + dbls;
+        cs = cs * 1000003 + hits;
+        cs = cs * 1000003 + hoverchg;
+        cs = cs * 1000003 + hn;
+        cs = cs * 1000003 + kb;
     }
     print("checksum %\n", cs);
 }
@@ -1170,7 +1250,9 @@ streq :: (a: string, b: string) -> bool {
 main :: () {
     args := get_command_line_arguments();
     if args.count < 2 {
-        print("usage: main <fib|mandelbrot|matmul|sieve|sort|collatz|raster|ptrchase|hash|bst|rle|base64|dispatch|nbody|stream|nqueens|life|hashmap|sha256|transpose|editdist|lz|crc32|inputlat>\n");
+        print(
+            "usage: main <fib|mandelbrot|matmul|sieve|sort|collatz|raster|ptrchase|hash|bst|rle|base64|dispatch|nbody|stream|nqueens|life|hashmap|sha256|transpose|editdist|lz|crc32|inputlat>\n",
+        );
         return;
     }
     name := args[1];

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
 # Turns bench.sh's table output into a color-coded heatmap.html (no
-# dependencies, opens in any browser). Each row is normalized independently and
-# shaded green (best) -> yellow -> red (>=4x the row's best), so you can see at a
-# glance who wins each benchmark and by how much.
+# dependencies, opens in any browser). Each row is normalized independently to
+# its best compiled language. Compiled languages are shaded green (best) ->
+# yellow -> red (>=1.5x the best, or >=4x for binary/compile/SLOC). JavaScript
+# has its own blue scale (darkest at >=8x), so it doesn't flatten the others.
 #
 # Usage:
 #   ./bench.sh > results.txt && ./heatmap.sh results.txt   # from a saved run
@@ -16,17 +17,21 @@ OUT="${HEATMAP_OUT:-heatmap.html}"
 
 awk -v out="$OUT" '
 function trim(s){ gsub(/^[ \t]+|[ \t]+$/,"",s); return s }
-# lower-is-better: best is the row min, color by value/best (capped at 4x).
-function color_low(v,best,   r,f){
-  if(best+0<=0 || v+0<=0 || v=="n/a") return "hsl(0,0%,88%)";
-  r=v/best; if(r<1)r=1; f=log(r)/log(2)/2; if(f>1)f=1; if(f<0)f=0;
+function shade(r,lang,cap,   f){
+  if(lang=="js") cap=8;
+  if(r<1)r=1; f=log(r)/log(cap); if(f>1)f=1;
+  if(lang=="js") return sprintf("hsl(212,80%%,%d%%)",94-26*f);
   return sprintf("hsl(%d,72%%,80%%)",120*(1-f));
 }
-# higher-is-better: best is the row max, color by best/value.
-function color_high(v,best,  r,f){
+# lower-is-better: best is the row min, color by value/best (capped at cap).
+function color_low(v,best,lang,cap){
   if(best+0<=0 || v+0<=0 || v=="n/a") return "hsl(0,0%,88%)";
-  r=best/v; if(r<1)r=1; f=log(r)/log(2)/2; if(f>1)f=1; if(f<0)f=0;
-  return sprintf("hsl(%d,72%%,80%%)",120*(1-f));
+  return shade(v/best,lang,cap);
+}
+# higher-is-better: best is the row max, color by best/value.
+function color_high(v,best,lang,cap){
+  if(best+0<=0 || v+0<=0 || v=="n/a") return "hsl(0,0%,88%)";
+  return shade(best/v,lang,cap);
 }
 /====+ *TIME/   { sec="time"; next }
 /RASTER FPS/    { sec="fps";  next }
@@ -53,18 +58,20 @@ END{
   print "th{background:#fafafa} td.b{text-align:left;font-weight:600;background:#f6f6f6}" > out;
   print ".legend{display:flex;align-items:center;gap:8px;margin:8px 0 18px;font:12px sans-serif}" > out;
   print ".bar{width:240px;height:14px;border:1px solid #ccc;background:linear-gradient(90deg,hsl(120,72%,80%),hsl(60,72%,80%),hsl(0,72%,80%))}" > out;
+  print ".bar.js{background:linear-gradient(90deg,hsl(212,80%,94%),hsl(212,80%,68%))}" > out;
   print "</style></head><body>" > out;
   print "<h1>Benchmark heatmap</h1>" > out;
-  print "<div class=legend><span>fastest / leanest</span><div class=bar></div><span>&ge;4&times; the row best</span></div>" > out;
+  print "<div class=legend><b>compiled</b><span>best in row</span><div class=bar></div><span>&ge;1.5&times; the best (&ge;4&times; in the last table)</span></div>" > out;
+  print "<div class=legend><b>js</b><span>level with the best compiled language</span><div class=\"bar js\"></div><span>&ge;8&times; behind it</span></div>" > out;
 
   # --- TIME (lower better) ---
   print "<h2>Wall-clock time (s) &mdash; lower is better</h2><table><tr><th>benchmark</th>" > out;
   for(i=1;i<=nl;i++) printf "<th>%s</th>", langs[i] > out;
   print "</tr>" > out;
   for(t=1;t<=tc;t++){ r=tn[t]; best="";
-    for(i=1;i<=nl;i++){ v=tv[r,i]; if(v=="n/a")continue; if(best==""||v+0<best+0)best=v }
+    for(i=1;i<=nl;i++){ v=tv[r,i]; if(v=="n/a"||langs[i]=="js")continue; if(best==""||v+0<best+0)best=v }
     printf "<tr><td class=b>%s</td>", r > out;
-    for(i=1;i<=nl;i++){ v=tv[r,i]; printf "<td style=\"background:%s\">%s</td>", color_low(v,best), v > out }
+    for(i=1;i<=nl;i++){ v=tv[r,i]; printf "<td style=\"background:%s\">%s</td>", color_low(v,best,langs[i],1.5), v > out }
     print "</tr>" > out;
   }
   print "</table>" > out;
@@ -74,8 +81,8 @@ END{
     print "<h2>Rasterizer throughput (frames/s) &mdash; higher is better</h2><table><tr><th>metric</th>" > out;
     for(i=1;i<=nl;i++) printf "<th>%s</th>", langs[i] > out;
     print "</tr><tr><td class=b>raster fps</td>" > out;
-    best=""; for(i=1;i<=nl;i++){ v=fv[i]; if(v=="n/a")continue; if(best==""||v+0>best+0)best=v }
-    for(i=1;i<=nl;i++){ v=fv[i]; printf "<td style=\"background:%s\">%s</td>", color_high(v,best), v > out }
+    best=""; for(i=1;i<=nl;i++){ v=fv[i]; if(v=="n/a"||langs[i]=="js")continue; if(best==""||v+0>best+0)best=v }
+    for(i=1;i<=nl;i++){ v=fv[i]; printf "<td style=\"background:%s\">%s</td>", color_high(v,best,langs[i],1.5), v > out }
     print "</tr></table>" > out;
   }
 
@@ -84,9 +91,9 @@ END{
   for(i=1;i<=nl;i++) printf "<th>%s</th>", langs[i] > out;
   print "</tr>" > out;
   for(t=1;t<=pc;t++){ r=pn[t]; best="";
-    for(i=1;i<=nl;i++){ v=pv[r,i]; if(v=="n/a")continue; if(best==""||v+0<best+0)best=v }
+    for(i=1;i<=nl;i++){ v=pv[r,i]; if(v=="n/a"||langs[i]=="js")continue; if(best==""||v+0<best+0)best=v }
     printf "<tr><td class=b>%s</td>", r > out;
-    for(i=1;i<=nl;i++){ v=pv[r,i]; printf "<td style=\"background:%s\">%s</td>", color_low(v,best), v > out }
+    for(i=1;i<=nl;i++){ v=pv[r,i]; printf "<td style=\"background:%s\">%s</td>", color_low(v,best,langs[i],1.5), v > out }
     print "</tr>" > out;
   }
   print "</table>" > out;
@@ -97,9 +104,9 @@ END{
     for(i=1;i<=nl;i++) printf "<th>%s</th>", langs[i] > out;
     print "</tr>" > out;
     for(t=1;t<=mc;t++){ r=mn[t]; best="";
-      for(i=1;i<=nl;i++){ v=mv[r,i]; if(v=="n/a")continue; if(best==""||v+0<best+0)best=v }
+      for(i=1;i<=nl;i++){ v=mv[r,i]; if(v=="n/a"||langs[i]=="js")continue; if(best==""||v+0<best+0)best=v }
       printf "<tr><td class=b>%s</td>", r > out;
-      for(i=1;i<=nl;i++){ v=mv[r,i]; printf "<td style=\"background:%s\">%s</td>", color_low(v,best), v > out }
+      for(i=1;i<=nl;i++){ v=mv[r,i]; printf "<td style=\"background:%s\">%s</td>", color_low(v,best,langs[i],4), v > out }
       print "</tr>" > out;
     }
     print "</table>" > out;

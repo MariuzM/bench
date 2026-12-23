@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Builds the Jai, Odin and Rust benchmark suites (and the JavaScript suite,
+# Builds the C, C++, Jai, Odin, Rust and C3 benchmark suites (and the JavaScript suite,
 # run under Node.js), runs each benchmark under /usr/bin/time, and prints a
 # side-by-side comparison of wall-clock time, peak memory (RSS), binary size and
 # compile time. Each benchmark prints a "checksum" line; the script verifies
@@ -9,7 +9,7 @@
 # JavaScript is interpreted/JIT-compiled by Node at run time, so it has no
 # ahead-of-time binary or compile step (shown as "n/a" in those rows).
 #
-# Env overrides: CC, CXX, JAI, ODIN, RUSTC (compiler paths), NODE
+# Env overrides: CC, CXX, JAI, ODIN, RUSTC, C3C (compiler paths), NODE
 # (runtime), RUNS (timed repeats). Written for bash 3.2 (macOS default), so it
 # uses indirect variable references instead of associative arrays.
 
@@ -24,9 +24,10 @@ ODIN="${ODIN:-odin}"
 CC="${CC:-cc}"
 CXX="${CXX:-c++}"
 NODE="${NODE:-node}"
+C3C="${C3C:-c3c}"
 RUNS="${RUNS:-3}"
 BENCHMARKS=(collatz fib mandelbrot matmul sieve sort raster ptrchase hash bst rle base64 dispatch nbody stream nqueens life hashmap sha256 transpose editdist lz crc32 inputlat)
-LANGS=(c cpp jai js odin rust)
+LANGS=(c cpp jai js odin rust c3)
 # Frames rendered by the `raster` benchmark (must match RASTER_FRAMES in the
 # source files); used to derive frames-per-second from the measured wall time.
 RASTER_FRAMES=240
@@ -40,30 +41,14 @@ trap 'rm -rf "$TMP" "$BIN" "$ROOT/.build" "$ROOT/main" "$ROOT/main.dSYM"' EXIT
 
 # --- helpers ---------------------------------------------------------------
 
-# Run "$@" under /usr/bin/time -l, echo "real_seconds rss_bytes". The program's
-# own output (checksum) is discarded here; we only want the timing stats.
+# Run "$@" once under /usr/bin/time -l; echo "real_seconds rss_bytes checksum".
 time_once() {
-  /usr/bin/time -l "$@" >/dev/null 2>"$TMP/t"
-  local real rss
+  local real rss ck
+  /usr/bin/time -l "$@" >"$TMP/o" 2>"$TMP/t"
   real=$(awk '/ real/ {print $1; exit}' "$TMP/t")
   rss=$(awk '/maximum resident set size/ {print $1; exit}' "$TMP/t")
-  echo "$real $rss"
-}
-
-# Run a benchmark RUNS times; echo "min_real max_rss checksum".
-run_bench() {
-  local times="" rsss="" ck=""
-  ck=$("$@" 2>&1 | awk '/checksum/ {print $2; exit}')
-  local r
-  for ((r = 0; r < RUNS; r++)); do
-    read -r real rss <<<"$(time_once "$@")"
-    times+="$real"$'\n'
-    rsss+="$rss"$'\n'
-  done
-  local mint maxr
-  mint=$(printf '%s' "$times" | sort -n | head -1)
-  maxr=$(printf '%s' "$rsss" | grep -v '^$' | sort -n | tail -1)
-  echo "$mint $maxr $ck"
+  ck=$(awk '/checksum/ {print $2; exit}' "$TMP/o")
+  echo "$real $rss ${ck:-none}"
 }
 
 human_mb() { awk -v b="$1" 'BEGIN { printf "%.1f", b / 1048576 }'; }
@@ -77,6 +62,7 @@ src_of() {
     js) echo "$ROOT/main.js" ;;
     odin) echo "$ROOT/main.odin" ;;
     rust) echo "$ROOT/main.rs" ;;
+    c3) echo "$ROOT/main.c3" ;;
   esac
 }
 
@@ -104,7 +90,7 @@ min_lang() {
 
 # --- build -----------------------------------------------------------------
 
-echo "Building (C -O3 / C++ -O3 / Jai release / Odin -o:speed / Rust -O; JS = Node)..."
+echo "Building (C -O3 / C++ -O3 / Jai release / Odin -o:speed / Rust -O3 / C3 -O3; JS = Node)..."
 
 # -ffp-contract=off keeps mandelbrot's float math bit-identical with the other
 # LLVM backends, which don't fuse multiply-add by default.
@@ -126,12 +112,16 @@ BINOF_jai="$BIN/jai_bench"
 cp "$ROOT/main" "$BINOF_jai"
 
 BINOF_rust="$BIN/rust_bench"
-BUILD_rust=$(/usr/bin/time -p "$RUSTC" -O "$ROOT/main.rs" \
-  -o "$BINOF_rust" 2>&1 | awk '/real/ {print $2; exit}')
+BUILD_rust=$(/usr/bin/time -p "$RUSTC" -C opt-level=3 -C target-cpu=native -C codegen-units=1 -C panic=abort \
+  "$ROOT/main.rs" -o "$BINOF_rust" 2>&1 | awk '/real/ {print $2; exit}')
 
 BINOF_odin="$BIN/odin_bench"
 BUILD_odin=$(cd "$TMP" && /usr/bin/time -p "$ODIN" build "$ROOT/main.odin" -file \
-  -o:speed -out:"$BINOF_odin" 2>&1 | awk '/real/ {print $2; exit}')
+  -o:speed -no-bounds-check -disable-assert -microarch:native -out:"$BINOF_odin" 2>&1 | awk '/real/ {print $2; exit}')
+
+BINOF_c3="$BIN/c3_bench"
+BUILD_c3=$(cd "$TMP" && /usr/bin/time -p "$C3C" compile -O3 -g0 -o "$BINOF_c3" "$ROOT/main.c3" 2>&1 \
+  | awk '/real/ {print $2; exit}')
 
 # JavaScript has no compile step: wrap "node main.js" in a tiny launcher so the
 # generic runner can invoke it like any other benchmark binary.
@@ -152,13 +142,15 @@ echo "Running each benchmark ${RUNS}x (best wall-time, peak RSS)..."
 for b in "${BENCHMARKS[@]}"; do
   printf "  %-12s" "$b"
   ck0=""; ok=1
-  for l in "${LANGS[@]}"; do
-    bvar="BINOF_$l"
-    read -r t m c <<<"$(run_bench "${!bvar}" "$b")"
-    eval "T_${l}_${b}=$t"
-    eval "M_${l}_${b}=$m"
-    [ -z "$ck0" ] && ck0=$c
-    [ "$c" != "$ck0" ] && ok=0
+  for ((r = 0; r < RUNS; r++)); do
+    for l in "${LANGS[@]}"; do
+      bvar="BINOF_$l"; tvar="T_${l}_${b}"; mvar="M_${l}_${b}"
+      read -r t m c <<<"$(time_once "${!bvar}" "$b")"
+      if [ "$r" = 0 ] || awk -v a="$t" -v b="${!tvar}" 'BEGIN{exit !(a<b)}'; then eval "$tvar=$t"; fi
+      if [ "$r" = 0 ] || [ "$m" -gt "${!mvar}" ]; then eval "$mvar=$m"; fi
+      [ -z "$ck0" ] && ck0=$c
+      if [ "$c" != "$ck0" ] || [ "$c" = none ]; then ok=0; fi
+    done
   done
   if [ "$ok" = 1 ]; then printf " checksum ok (%s)\n" "$ck0"
   else printf " CHECKSUM MISMATCH\n"; fi
@@ -206,7 +198,7 @@ echo "============================ BINARY SIZE / COMPILE =======================
 printf "%-12s" "binary MB"
 for l in "${LANGS[@]}"; do
   vname="SIZE_$l"; v=${!vname}
-  if [ "$v" = "n/a" ]; then printf " | %8s" "n/a"; else printf " | %8s" "$(human_mb "$v")"; fi
+  if [ "$v" = "n/a" ]; then printf " | %8s" "n/a"; else printf " | %8s" "$(awk -v b="$v" 'BEGIN { printf "%.2f", b / 1048576 }')"; fi
 done
 printf "\n"
 printf "%-12s" "compile s"

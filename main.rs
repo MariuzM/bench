@@ -23,20 +23,20 @@ fn bench_fib() {
 }
 
 fn bench_mandelbrot() {
-    const W: usize = 1200;
-    const H: usize = 1200;
-    const MAX_IT: u64 = 1000;
-    let mut sum: u64 = 0;
+    const W:      usize = 1200;
+    const H:      usize = 1200;
+    const MAX_IT: u64   = 1000;
+    let mut sum:  u64   = 0;
     for py in 0..H {
         let y0 = (py as f64 / H as f64) * 4.0 - 2.0;
         for px in 0..W {
-            let x0 = (px as f64 / W as f64) * 4.0 - 2.5;
+            let x0                         = (px as f64 / W as f64) * 4.0 - 2.5;
             let (mut x, mut y): (f64, f64) = (0.0, 0.0);
-            let mut it: u64 = 0;
+            let mut it: u64                = 0;
             while x * x + y * y <= 4.0 && it < MAX_IT {
                 let xt = x * x - y * y + x0;
-                y = 2.0 * x * y + y0;
-                x = xt;
+                y      = 2.0 * x * y + y0;
+                x      = xt;
                 it += 1;
             }
             sum = sum.wrapping_add(it);
@@ -46,15 +46,15 @@ fn bench_mandelbrot() {
 }
 
 fn bench_matmul() {
-    const N: usize = 512;
-    let mut a = vec![0i64; N * N];
-    let mut b = vec![0i64; N * N];
-    let mut c = vec![0i64; N * N];
+    const N: usize = 1024;
+    let mut a      = vec![0i32; N * N];
+    let mut b      = vec![0i32; N * N];
+    let mut c      = vec![0i32; N * N];
 
     for i in 0..N {
         for j in 0..N {
-            a[i * N + j] = ((i * j) % 7) as i64 - 3;
-            b[i * N + j] = ((i + j) % 5) as i64 - 2;
+            a[i * N + j] = ((i * j) % 7) as i32 - 3;
+            b[i * N + j] = ((i + j) % 5) as i32 - 2;
             c[i * N + j] = 0;
         }
     }
@@ -70,16 +70,16 @@ fn bench_matmul() {
 
     let mut sum: i64 = 0;
     for i in 0..N * N {
-        sum = sum.wrapping_add(c[i]);
+        sum = sum.wrapping_add(c[i] as i64);
     }
     println!("checksum {}", sum);
 }
 
 fn bench_sieve() {
     const N: usize = 50_000_000;
-    let mut sieve = vec![1u8; N];
-    sieve[0] = 0;
-    sieve[1] = 0;
+    let mut sieve  = vec![1u8; N];
+    sieve[0]       = 0;
+    sieve[1]       = 0;
 
     let mut i: usize = 2;
     while i * i < N {
@@ -102,7 +102,7 @@ fn quicksort(arr: &mut [u64], lo: isize, hi: isize) {
     if lo >= hi {
         return;
     }
-    let pivot = arr[((lo + hi) / 2) as usize];
+    let pivot          = arr[((lo + hi) / 2) as usize];
     let (mut i, mut j) = (lo, hi);
     while i <= j {
         while arr[i as usize] < pivot {
@@ -123,11 +123,11 @@ fn quicksort(arr: &mut [u64], lo: isize, hi: isize) {
 
 fn bench_sort() {
     const N: usize = 3_000_000;
-    let mut arr = vec![0u64; N];
+    let mut arr    = vec![0u64; N];
 
     let mut state: u64 = 88172645463325252;
     for i in 0..N {
-        state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        state  = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         arr[i] = state & 0x7FFFFFFFFFFFFFFF;
     }
 
@@ -157,17 +157,17 @@ fn r_floor(y: f64) -> f64 {
 
 fn r_sin(mut x: f64) -> f64 {
     const TWO_PI: f64 = 6.283185307179586;
-    let k = r_floor(x / TWO_PI + 0.5);
-    x = x - k * TWO_PI;
-    let x2 = x * x;
-    let mut p = -1.0 / 1307674368000.0;
-    p = 1.0 / 6227020800.0 + x2 * p;
-    p = -1.0 / 39916800.0 + x2 * p;
-    p = 1.0 / 362880.0 + x2 * p;
-    p = -1.0 / 5040.0 + x2 * p;
-    p = 1.0 / 120.0 + x2 * p;
-    p = -1.0 / 6.0 + x2 * p;
-    p = 1.0 + x2 * p;
+    let k             = r_floor(x / TWO_PI + 0.5);
+    x                 = x - k * TWO_PI;
+    let x2            = x * x;
+    let mut p         = -1.0 / 1307674368000.0;
+    p                 = 1.0 / 6227020800.0 + x2 * p;
+    p                 = -1.0 / 39916800.0 + x2 * p;
+    p                 = 1.0 / 362880.0 + x2 * p;
+    p                 = -1.0 / 5040.0 + x2 * p;
+    p                 = 1.0 / 120.0 + x2 * p;
+    p                 = -1.0 / 6.0 + x2 * p;
+    p                 = 1.0 + x2 * p;
     x * p
 }
 
@@ -181,28 +181,28 @@ fn edge(ax: f64, ay: f64, bx: f64, by: f64, cx: f64, cy: f64) -> f64 {
 }
 
 fn bench_raster() {
-    const W: usize = 640;
-    const H: usize = 480;
-    const RINGS: usize = 24;
-    const SECTORS: usize = 24;
-    const FRAMES: usize = 240;
-    const NV: usize = (RINGS + 1) * (SECTORS + 1);
-    const FOCAL: f64 = 500.0;
-    const CAM_DIST: f64 = 3.0;
+    const W:        usize = 640;
+    const H:        usize = 480;
+    const RINGS:    usize = 24;
+    const SECTORS:  usize = 24;
+    const FRAMES:   usize = 240;
+    const NV:       usize = (RINGS + 1) * (SECTORS + 1);
+    const FOCAL:    f64   = 500.0;
+    const CAM_DIST: f64   = 3.0;
 
     let (mut bx, mut by, mut bz) = (vec![0f64; NV], vec![0f64; NV], vec![0f64; NV]);
-    let mut nv: usize = 0;
+    let mut nv: usize            = 0;
     for i in 0..=RINGS {
         let theta = 3.141592653589793 * (i as f64 / RINGS as f64);
-        let st = r_sin(theta);
-        let ct = r_cos(theta);
+        let st    = r_sin(theta);
+        let ct    = r_cos(theta);
         for j in 0..=SECTORS {
             let phi = 6.283185307179586 * (j as f64 / SECTORS as f64);
-            let sp = r_sin(phi);
-            let cp = r_cos(phi);
-            bx[nv] = st * cp;
-            by[nv] = ct;
-            bz[nv] = st * sp;
+            let sp  = r_sin(phi);
+            let cp  = r_cos(phi);
+            bx[nv]  = st * cp;
+            by[nv]  = ct;
+            bz[nv]  = st * sp;
             nv += 1;
         }
     }
@@ -210,50 +210,50 @@ fn bench_raster() {
     let (mut sx, mut sy, mut sz, mut si) = (vec![0f64; NV], vec![0f64; NV], vec![0f64; NV], vec![0f64; NV]);
 
     let mut color = vec![0u8; W * H];
-    let mut zbuf = vec![0f64; W * H];
+    let mut zbuf  = vec![0f64; W * H];
 
     let mut checksum: u64 = 0;
 
     for f in 0..FRAMES {
         let ang = f as f64 * 0.0125;
-        let cy = r_cos(ang);
+        let cy  = r_cos(ang);
         let syr = r_sin(ang);
         let axx = ang * 0.5;
-        let cx = r_cos(axx);
+        let cx  = r_cos(axx);
         let sxr = r_sin(axx);
 
         for v in 0..nv {
             let (px0, py0, pz0) = (bx[v], by[v], bz[v]);
-            let rx = px0 * cy + pz0 * syr;
-            let rz = -px0 * syr + pz0 * cy;
-            let ry = py0;
-            let ry2 = ry * cx - rz * sxr;
-            let rz2 = ry * sxr + rz * cx;
-            let mut inten = -rz2;
+            let rx              = px0 * cy + pz0 * syr;
+            let rz              = -px0 * syr + pz0 * cy;
+            let ry              = py0;
+            let ry2             = ry * cx - rz * sxr;
+            let rz2             = ry * sxr + rz * cx;
+            let mut inten       = -rz2;
             if inten < 0.0 {
                 inten = 0.0;
             }
-            let zc = rz2 + CAM_DIST;
+            let zc   = rz2 + CAM_DIST;
             let invz = 1.0 / zc;
-            sx[v] = rx * invz * FOCAL + W as f64 * 0.5;
-            sy[v] = ry2 * invz * FOCAL + H as f64 * 0.5;
-            sz[v] = zc;
-            si[v] = inten;
+            sx[v]    = rx * invz * FOCAL + W as f64 * 0.5;
+            sy[v]    = ry2 * invz * FOCAL + H as f64 * 0.5;
+            sz[v]    = zc;
+            si[v]    = inten;
         }
 
         for i in 0..W * H {
             color[i] = 0;
-            zbuf[i] = 1.0e30;
+            zbuf[i]  = 1.0e30;
         }
 
         for ri in 0..RINGS {
             for sj in 0..SECTORS {
-                let a = ri * (SECTORS + 1) + sj;
-                let b = a + (SECTORS + 1);
+                let a    = ri * (SECTORS + 1) + sj;
+                let b    = a + (SECTORS + 1);
                 let tris = [[a, b, a + 1], [a + 1, b, b + 1]];
                 for t in 0..2 {
                     let (i0, i1, i2) = (tris[t][0], tris[t][1], tris[t][2]);
-                    let area = edge(sx[i0], sy[i0], sx[i1], sy[i1], sx[i2], sy[i2]);
+                    let area         = edge(sx[i0], sy[i0], sx[i1], sy[i1], sx[i2], sy[i2]);
                     if area <= 0.0 {
                         continue;
                     }
@@ -303,15 +303,15 @@ fn bench_raster() {
                         let pcy = py as f64 + 0.5;
                         for px in x0..=x1 {
                             let pcx = px as f64 + 0.5;
-                            let w0 = edge(sx[i1], sy[i1], sx[i2], sy[i2], pcx, pcy);
-                            let w1 = edge(sx[i2], sy[i2], sx[i0], sy[i0], pcx, pcy);
-                            let w2 = edge(sx[i0], sy[i0], sx[i1], sy[i1], pcx, pcy);
+                            let w0  = edge(sx[i1], sy[i1], sx[i2], sy[i2], pcx, pcy);
+                            let w1  = edge(sx[i2], sy[i2], sx[i0], sy[i0], pcx, pcy);
+                            let w2  = edge(sx[i0], sy[i0], sx[i1], sy[i1], pcx, pcy);
                             if w0 >= 0.0 && w1 >= 0.0 && w2 >= 0.0 {
                                 let (l0, l1, l2) = (w0 / area, w1 / area, w2 / area);
-                                let depth = l0 * sz[i0] + l1 * sz[i1] + l2 * sz[i2];
-                                let idx = py * W + px;
+                                let depth        = l0 * sz[i0] + l1 * sz[i1] + l2 * sz[i2];
+                                let idx          = py * W + px;
                                 if depth < zbuf[idx] {
-                                    zbuf[idx] = depth;
+                                    zbuf[idx]     = depth;
                                     let mut inten = l0 * si[i0] + l1 * si[i1] + l2 * si[i2];
                                     if inten < 0.0 {
                                         inten = 0.0;
@@ -341,16 +341,16 @@ fn bench_raster() {
 // --- pointer-chasing (random memory latency) --------------------------------
 
 fn bench_ptrchase() {
-    const N: usize = 16000000;
-    const HOPS: u64 = 4000000;
-    let mut order = vec![0u32; N];
-    let mut next = vec![0u32; N];
+    const N:    usize = 16000000;
+    const HOPS: u64   = 4000000;
+    let mut order     = vec![0u32; N];
+    let mut next      = vec![0u32; N];
     for i in 0..N {
         order[i] = i as u32;
     }
     let mut x: u32 = 1;
     for i in (1..N).rev() {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        x     = x.wrapping_mul(1664525).wrapping_add(1013904223);
         let j = ((x & 0x7FFFFFFF) % (i as u32 + 1)) as usize;
         order.swap(i, j);
     }
@@ -359,7 +359,7 @@ fn bench_ptrchase() {
     }
     let (mut sum, mut p): (u32, u32) = (0, 0);
     for _ in 0..HOPS {
-        p = next[p as usize];
+        p   = next[p as usize];
         sum = sum.wrapping_add(p);
     }
     println!("checksum {}", sum);
@@ -368,12 +368,12 @@ fn bench_ptrchase() {
 // --- FNV-1a hash ------------------------------------------------------------
 
 fn bench_hash() {
-    const N: usize = 32000000;
-    const R: usize = 4;
-    let mut buf = vec![0u8; N];
-    let mut x: u32 = 12345;
+    const N:   usize = 32000000;
+    const R:   usize = 4;
+    let mut buf      = vec![0u8; N];
+    let mut x: u32   = 12345;
     for i in 0..N {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        x      = x.wrapping_mul(1664525).wrapping_add(1013904223);
         buf[i] = (x & 0xFF) as u8;
     }
     let mut h: u32 = 2166136261;
@@ -389,37 +389,41 @@ fn bench_hash() {
 // --- binary search tree -----------------------------------------------------
 
 struct BstNode {
-    key: u32,
-    left: Option<Box<BstNode>>,
+    key:   u32,
+    left:  Option<Box<BstNode>>,
     right: Option<Box<BstNode>>,
 }
 
 fn bench_bst() {
-    const M: usize = 1000000;
-    const Q: usize = 1000000;
+    const M:      usize                = 1000000;
+    const Q:      usize                = 1000000;
     let mut root: Option<Box<BstNode>> = None;
-    let mut x: u32 = 22222;
+    let mut x:    u32                  = 22222;
     for _ in 0..M {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
-        let key = x & 0x7FFFFFFF;
+        x           = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        let key     = x & 0x7FFFFFFF;
         let mut cur = &mut root;
         loop {
             match cur {
                 None => {
-                    *cur = Some(Box::new(BstNode { key, left: None, right: None }));
+                    *cur = Some(Box::new(BstNode {
+                        key,
+                        left: None,
+                        right: None,
+                    }));
                     break;
                 }
                 Some(node) => cur = if key < node.key { &mut node.left } else { &mut node.right },
             }
         }
     }
-    let mut y: u32 = 99991;
+    let mut y:  u32 = 99991;
     let mut cs: u32 = 0;
     for _ in 0..Q {
-        y = y.wrapping_mul(1664525).wrapping_add(1013904223);
-        let key = y & 0x7FFFFFFF;
+        y                  = y.wrapping_mul(1664525).wrapping_add(1013904223);
+        let key            = y & 0x7FFFFFFF;
         let mut steps: u32 = 0;
-        let mut cur = &root;
+        let mut cur        = &root;
         while let Some(node) = cur {
             steps = steps.wrapping_add(1);
             if key == node.key {
@@ -435,16 +439,16 @@ fn bench_bst() {
 // --- run-length encoding ----------------------------------------------------
 
 fn bench_rle() {
-    const N: usize = 40000000;
-    const R: usize = 4;
-    let mut buf = vec![0u8; N];
-    let mut out = vec![0u8; 2 * N];
-    let mut x: u32 = 33333;
+    const N:   usize = 40000000;
+    const R:   usize = 4;
+    let mut buf      = vec![0u8; N];
+    let mut out      = vec![0u8; 2 * N];
+    let mut x: u32   = 33333;
     let mut i: usize = 0;
     while i < N {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
-        let v = (x & 0xFF) as u8;
-        let rl = ((x & 0x7FFFFFFF) % 16) + 1;
+        x              = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        let v          = (x & 0xFF) as u8;
+        let rl         = ((x & 0x7FFFFFFF) % 16) + 1;
         let mut c: u32 = 0;
         while c < rl && i < N {
             buf[i] = v;
@@ -456,12 +460,12 @@ fn bench_rle() {
     for _ in 0..R {
         let (mut o, mut p): (usize, usize) = (0, 0);
         while p < N {
-            let v = buf[p];
+            let v              = buf[p];
             let mut run: usize = 1;
             while p + run < N && buf[p + run] == v && run < 255 {
                 run += 1;
             }
-            out[o] = run as u8;
+            out[o]     = run as u8;
             out[o + 1] = v;
             o += 2;
             p += run;
@@ -487,12 +491,12 @@ fn bench_rle() {
 const B64: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 fn bench_base64() {
-    const N: usize = 24000000;
-    const R: usize = 4;
-    let mut buf = vec![0u8; N];
-    let mut x: u32 = 44444;
+    const N:   usize = 24000000;
+    const R:   usize = 4;
+    let mut buf      = vec![0u8; N];
+    let mut x: u32   = 44444;
     for i in 0..N {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        x      = x.wrapping_mul(1664525).wrapping_add(1013904223);
         buf[i] = (x & 0xFF) as u8;
     }
     let mut h: u32 = 2166136261;
@@ -534,17 +538,21 @@ fn op_sub(a: u32, b: u32) -> u32 {
 }
 
 fn bench_dispatch() {
-    const N: usize = 4000000;
-    const R: usize = 32;
-    let mut code = vec![0u8; N];
-    let mut operand = vec![0u32; N];
-    let mut x: u32 = 55555;
+    const N:   usize = 4000000;
+    const R:   usize = 32;
+    let mut code     = vec![0u8; N];
+    let mut operand  = vec![0u32; N];
+    let mut x: u32   = 55555;
     for i in 0..N {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
-        code[i] = ((x & 0x7FFFFFFF) % 4) as u8;
+        x          = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        code[i]    = ((x & 0x7FFFFFFF) % 4) as u8;
         operand[i] = x;
     }
-    let fns: [fn(u32, u32) -> u32; 4] = [op_add, op_xor, op_mul, op_sub];
+    let ops: [fn(u32, u32) -> u32; 4] = [op_add, op_xor, op_mul, op_sub];
+    let mut fns                       = ops;
+    for k in 0..4 {
+        fns[(k + x as usize) % 4] = ops[k];
+    }
     let mut acc: u32 = 2166136261;
     for _ in 0..R {
         for i in 0..N {
@@ -555,7 +563,7 @@ fn bench_dispatch() {
 }
 
 fn bench_collatz() {
-    const N: u64 = 3_000_000;
+    const N:       u64 = 3_000_000;
     let mut total: u64 = 0;
     for i in 1..=N {
         let (mut n, mut steps): (u64, u64) = (i, 0);
@@ -570,46 +578,46 @@ fn bench_collatz() {
 
 // --- n-body (dependent floating-point chains) -------------------------------
 fn bench_nbody() {
-    const N: usize = 2048;
+    const N:     usize = 2048;
     const STEPS: usize = 8;
-    const DT: f64 = 0.01;
-    const EPS: f64 = 0.05;
-    let mut px = vec![0.0f64; N];
-    let mut py = vec![0.0f64; N];
-    let mut pz = vec![0.0f64; N];
-    let mut vx = vec![0.0f64; N];
-    let mut vy = vec![0.0f64; N];
-    let mut vz = vec![0.0f64; N];
-    let mut m = vec![0.0f64; N];
-    let mut s: u32 = 7777;
+    const DT:    f64   = 0.01;
+    const EPS:   f64   = 0.05;
+    let mut px         = vec![0.0f64; N];
+    let mut py         = vec![0.0f64; N];
+    let mut pz         = vec![0.0f64; N];
+    let mut vx         = vec![0.0f64; N];
+    let mut vy         = vec![0.0f64; N];
+    let mut vz         = vec![0.0f64; N];
+    let mut m          = vec![0.0f64; N];
+    let mut s:   u32   = 7777;
     for i in 0..N {
-        s = s.wrapping_mul(1664525).wrapping_add(1013904223);
+        s     = s.wrapping_mul(1664525).wrapping_add(1013904223);
         px[i] = ((s & 0xFFFF) as f64 / 65536.0) * 2.0 - 1.0;
-        s = s.wrapping_mul(1664525).wrapping_add(1013904223);
+        s     = s.wrapping_mul(1664525).wrapping_add(1013904223);
         py[i] = ((s & 0xFFFF) as f64 / 65536.0) * 2.0 - 1.0;
-        s = s.wrapping_mul(1664525).wrapping_add(1013904223);
+        s     = s.wrapping_mul(1664525).wrapping_add(1013904223);
         pz[i] = ((s & 0xFFFF) as f64 / 65536.0) * 2.0 - 1.0;
-        s = s.wrapping_mul(1664525).wrapping_add(1013904223);
-        m[i] = (s & 0xFFFF) as f64 / 65536.0 + 0.1;
+        s     = s.wrapping_mul(1664525).wrapping_add(1013904223);
+        m[i]  = (s & 0xFFFF) as f64 / 65536.0 + 0.1;
     }
     for _ in 0..STEPS {
         for i in 0..N {
             let (mut ax, mut ay, mut az) = (0.0f64, 0.0f64, 0.0f64);
-            let (xi, yi, zi) = (px[i], py[i], pz[i]);
+            let (xi, yi, zi)             = (px[i], py[i], pz[i]);
             for j in 0..N {
                 if j == i {
                     continue;
                 }
-                let dx = px[j] - xi;
-                let dy = py[j] - yi;
-                let dz = pz[j] - zi;
-                let d2 = dx * dx + dy * dy + dz * dz + EPS;
+                let dx    = px[j] - xi;
+                let dy    = py[j] - yi;
+                let dz    = pz[j] - zi;
+                let d2    = dx * dx + dy * dy + dz * dz + EPS;
                 let mut g = (d2 + 1.0) * 0.5;
                 for _ in 0..8 {
                     g = (g + d2 / g) * 0.5;
                 }
                 let inv3 = 1.0 / (d2 * g);
-                let f = m[j] * inv3;
+                let f    = m[j] * inv3;
                 ax += dx * f;
                 ay += dy * f;
                 az += dz * f;
@@ -635,17 +643,17 @@ fn bench_nbody() {
 
 // --- STREAM triad (memory write bandwidth) ----------------------------------
 fn bench_stream() {
-    const N: usize = 16000000;
-    const R: usize = 40;
-    const K: u32 = 3;
-    let mut a = vec![0u32; N];
-    let mut b = vec![0u32; N];
-    let mut c = vec![0u32; N];
-    let mut x: u32 = 11111;
+    const N:   usize = 16000000;
+    const R:   usize = 40;
+    const K:   u32   = 3;
+    let mut a        = vec![0u32; N];
+    let mut b        = vec![0u32; N];
+    let mut c        = vec![0u32; N];
+    let mut x: u32   = 11111;
     for i in 0..N {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        x    = x.wrapping_mul(1664525).wrapping_add(1013904223);
         b[i] = x;
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        x    = x.wrapping_mul(1664525).wrapping_add(1013904223);
         c[i] = x;
     }
     for _ in 0..R {
@@ -666,7 +674,7 @@ fn nq_solve(cols: u32, d1: u32, d2: u32, full: u32) -> u64 {
         return 1;
     }
     let mut count: u64 = 0;
-    let mut avail = !(cols | d1 | d2) & full;
+    let mut avail      = !(cols | d1 | d2) & full;
     while avail != 0 {
         let bit = avail & avail.wrapping_neg();
         avail -= bit;
@@ -677,40 +685,44 @@ fn nq_solve(cols: u32, d1: u32, d2: u32, full: u32) -> u64 {
 
 fn bench_nqueens() {
     const NQ: u32 = 14;
-    let full = (1u32 << NQ) - 1;
-    let total = nq_solve(0, 0, 0, full);
+    let full      = (1u32 << NQ) - 1;
+    let total     = nq_solve(0, 0, 0, full);
     println!("checksum {}", total);
 }
 
 // --- Conway's Game of Life --------------------------------------------------
 fn bench_life() {
-    const W: usize = 1024;
-    const H: usize = 1024;
-    const T: usize = 300;
-    let mut cur = vec![0u8; W * H];
-    let mut nxt = vec![0u8; W * H];
-    let mut x: u32 = 22221;
+    const W:   usize = 1024;
+    const H:   usize = 1024;
+    const T:   usize = 300;
+    let mut cur      = vec![0u8; W * H];
+    let mut nxt      = vec![0u8; W * H];
+    let mut x: u32   = 22221;
     for i in 0..W * H {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        x      = x.wrapping_mul(1664525).wrapping_add(1013904223);
         cur[i] = ((x / 65536) & 1) as u8;
     }
     for _ in 0..T {
         for y in 0..H {
             let ym = if y == 0 { H - 1 } else { y - 1 };
             let yp = if y == H - 1 { 0 } else { y + 1 };
+            let up   = &cur[ym * W..][..W];
+            let mid  = &cur[y * W..][..W];
+            let down = &cur[yp * W..][..W];
+            let row  = &mut nxt[y * W..][..W];
             for xx in 0..W {
                 let xm = if xx == 0 { W - 1 } else { xx - 1 };
                 let xp = if xx == W - 1 { 0 } else { xx + 1 };
-                let n = cur[ym * W + xm] as i32
-                    + cur[ym * W + xx] as i32
-                    + cur[ym * W + xp] as i32
-                    + cur[y * W + xm] as i32
-                    + cur[y * W + xp] as i32
-                    + cur[yp * W + xm] as i32
-                    + cur[yp * W + xx] as i32
-                    + cur[yp * W + xp] as i32;
-                let alive = cur[y * W + xx];
-                nxt[y * W + xx] = if n == 3 || (alive == 1 && n == 2) { 1 } else { 0 };
+                let n = up[xm] as i32
+                    + up[xx] as i32
+                    + up[xp] as i32
+                    + mid[xm] as i32
+                    + mid[xp] as i32
+                    + down[xm] as i32
+                    + down[xx] as i32
+                    + down[xp] as i32;
+                let alive = mid[xx];
+                row[xx]   = if n == 3 || (alive == 1 && n == 2) { 1 } else { 0 };
             }
         }
         std::mem::swap(&mut cur, &mut nxt);
@@ -724,16 +736,16 @@ fn bench_life() {
 
 // --- open-addressing hash map (linear probing) ------------------------------
 fn bench_hashmap() {
-    const M: usize = 8000000;
-    const Q: usize = 16000000;
-    const SIZE: u32 = 1 << 24;
-    const MASK: u32 = SIZE - 1;
-    let mut keys = vec![0u32; SIZE as usize];
-    let mut vals = vec![0u32; SIZE as usize];
-    let mut x: u32 = 33331;
+    const M:    usize = 8000000;
+    const Q:    usize = 16000000;
+    const SIZE: u32   = 1 << 24;
+    const MASK: u32   = SIZE - 1;
+    let mut keys      = vec![0u32; SIZE as usize];
+    let mut vals      = vec![0u32; SIZE as usize];
+    let mut x:  u32   = 33331;
     for _ in 0..M {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
-        let key = (x & 0x7FFFFFFF) | 1;
+        x           = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        let key     = (x & 0x7FFFFFFF) | 1;
         let mut idx = key & MASK;
         loop {
             if keys[idx as usize] == 0 {
@@ -748,12 +760,12 @@ fn bench_hashmap() {
             idx = (idx + 1) & MASK;
         }
     }
-    let mut y: u32 = 99989;
+    let mut y:   u32 = 99989;
     let mut acc: u32 = 0;
     for _ in 0..Q {
-        y = y.wrapping_mul(1664525).wrapping_add(1013904223);
-        let key = (y & 0x7FFFFFFF) | 1;
-        let mut idx = key & MASK;
+        y                  = y.wrapping_mul(1664525).wrapping_add(1013904223);
+        let key            = (y & 0x7FFFFFFF) | 1;
+        let mut idx        = key & MASK;
         let mut steps: u32 = 0;
         loop {
             steps += 1;
@@ -773,61 +785,121 @@ fn bench_hashmap() {
 
 // --- SHA-256 (32-bit crypto mixing) -----------------------------------------
 const SHA_K: [u32; 64] = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    0x428A2F98,
+    0x71374491,
+    0xB5C0FBCF,
+    0xE9B5DBA5,
+    0x3956C25B,
+    0x59F111F1,
+    0x923F82A4,
+    0xAB1C5ED5,
+    0xD807AA98,
+    0x12835B01,
+    0x243185BE,
+    0x550C7DC3,
+    0x72BE5D74,
+    0x80DEB1FE,
+    0x9BDC06A7,
+    0xC19BF174,
+    0xE49B69C1,
+    0xEFBE4786,
+    0x0FC19DC6,
+    0x240CA1CC,
+    0x2DE92C6F,
+    0x4A7484AA,
+    0x5CB0A9DC,
+    0x76F988DA,
+    0x983E5152,
+    0xA831C66D,
+    0xB00327C8,
+    0xBF597FC7,
+    0xC6E00BF3,
+    0xD5A79147,
+    0x06CA6351,
+    0x14292967,
+    0x27B70A85,
+    0x2E1B2138,
+    0x4D2C6DFC,
+    0x53380D13,
+    0x650A7354,
+    0x766A0ABB,
+    0x81C2C92E,
+    0x92722C85,
+    0xA2BFE8A1,
+    0xA81A664B,
+    0xC24B8B70,
+    0xC76C51A3,
+    0xD192E819,
+    0xD6990624,
+    0xF40E3585,
+    0x106AA070,
+    0x19A4C116,
+    0x1E376C08,
+    0x2748774C,
+    0x34B0BCB5,
+    0x391C0CB3,
+    0x4ED8AA4A,
+    0x5B9CCA4F,
+    0x682E6FF3,
+    0x748F82EE,
+    0x78A5636F,
+    0x84C87814,
+    0x8CC70208,
+    0x90BEFFFA,
+    0xA4506CEB,
+    0xBEF9A3F7,
+    0xC67178F2,
 ];
 
 fn bench_sha256() {
-    const N: usize = 4000000;
-    const R: usize = 16;
-    let mut buf = vec![0u8; N];
-    let mut x: u32 = 44441;
+    const N:   usize = 4000000;
+    const R:   usize = 16;
+    let mut buf      = vec![0u8; N];
+    let mut x: u32   = 44441;
     for i in 0..N {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        x      = x.wrapping_mul(1664525).wrapping_add(1013904223);
         buf[i] = ((x / 256) & 0xFF) as u8;
     }
     let mut cs: u32 = 0;
     for _ in 0..R {
-        let mut h0: u32 = 0x6a09e667;
-        let mut h1: u32 = 0xbb67ae85;
-        let mut h2: u32 = 0x3c6ef372;
-        let mut h3: u32 = 0xa54ff53a;
-        let mut h4: u32 = 0x510e527f;
-        let mut h5: u32 = 0x9b05688c;
-        let mut h6: u32 = 0x1f83d9ab;
-        let mut h7: u32 = 0x5be0cd19;
-        let nblocks = N / 64;
-        let mut w = [0u32; 64];
+        let mut h0: u32 = 0x6A09E667;
+        let mut h1: u32 = 0xBB67AE85;
+        let mut h2: u32 = 0x3C6EF372;
+        let mut h3: u32 = 0xA54FF53A;
+        let mut h4: u32 = 0x510E527F;
+        let mut h5: u32 = 0x9B05688C;
+        let mut h6: u32 = 0x1F83D9AB;
+        let mut h7: u32 = 0x5BE0CD19;
+        let nblocks     = N / 64;
+        let mut w       = [0u32; 64];
         for blk in 0..nblocks {
             let base = blk * 64;
             for t in 0..16 {
                 let o = base + t * 4;
-                w[t] = (buf[o] as u32) << 24 | (buf[o + 1] as u32) << 16 | (buf[o + 2] as u32) << 8 | (buf[o + 3] as u32);
+                w[t]  = (buf[o] as u32) << 24 | (buf[o + 1] as u32) << 16 | (buf[o + 2] as u32) << 8 | (buf[o + 3] as u32);
             }
             for t in 16..64 {
                 let s0 = w[t - 15].rotate_right(7) ^ w[t - 15].rotate_right(18) ^ (w[t - 15] >> 3);
                 let s1 = w[t - 2].rotate_right(17) ^ w[t - 2].rotate_right(19) ^ (w[t - 2] >> 10);
-                w[t] = w[t - 16].wrapping_add(s0).wrapping_add(w[t - 7]).wrapping_add(s1);
+                w[t]   = w[t - 16].wrapping_add(s0).wrapping_add(w[t - 7]).wrapping_add(s1);
             }
-            let (mut a, mut b, mut c, mut d) = (h0, h1, h2, h3);
+            let (mut a, mut b, mut c, mut d)  = (h0, h1, h2, h3);
             let (mut e, mut f, mut g, mut hh) = (h4, h5, h6, h7);
             for t in 0..64 {
-                let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-                let ch = (e & f) ^ ((!e) & g);
-                let t1 = hh.wrapping_add(s1).wrapping_add(ch).wrapping_add(SHA_K[t]).wrapping_add(w[t]);
-                let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+                let s1  = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+                let ch  = (e & f) ^ ((!e) & g);
+                let t1  = hh.wrapping_add(s1).wrapping_add(ch).wrapping_add(SHA_K[t]).wrapping_add(w[t]);
+                let s0  = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
                 let maj = (a & b) ^ (a & c) ^ (b & c);
-                let t2 = s0.wrapping_add(maj);
-                hh = g;
-                g = f;
-                f = e;
-                e = d.wrapping_add(t1);
-                d = c;
-                c = b;
-                b = a;
-                a = t1.wrapping_add(t2);
+                let t2  = s0.wrapping_add(maj);
+                hh      = g;
+                g       = f;
+                f       = e;
+                e       = d.wrapping_add(t1);
+                d       = c;
+                c       = b;
+                b       = a;
+                a       = t1.wrapping_add(t2);
             }
             h0 = h0.wrapping_add(a);
             h1 = h1.wrapping_add(b);
@@ -846,12 +918,12 @@ fn bench_sha256() {
 // --- matrix transpose (cache stride / TLB) ----------------------------------
 fn bench_transpose() {
     const NDIM: usize = 4096;
-    const R: usize = 6;
-    let mut src = vec![0u32; NDIM * NDIM];
-    let mut dst = vec![0u32; NDIM * NDIM];
-    let mut x: u32 = 55551;
+    const R:    usize = 6;
+    let mut src       = vec![0u32; NDIM * NDIM];
+    let mut dst       = vec![0u32; NDIM * NDIM];
+    let mut x:  u32   = 55551;
     for i in 0..NDIM * NDIM {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        x      = x.wrapping_mul(1664525).wrapping_add(1013904223);
         src[i] = x;
     }
     for _ in 0..R {
@@ -880,21 +952,21 @@ fn edit_min3(a: i32, b: i32, c: i32) -> i32 {
 }
 
 fn bench_editdist() {
-    const LA: usize = 16000;
-    const LB: usize = 16000;
-    let mut a = vec![0u8; LA];
-    let mut b = vec![0u8; LB];
-    let mut x: u32 = 66661;
+    const LA:  usize = 16000;
+    const LB:  usize = 16000;
+    let mut a        = vec![0u8; LA];
+    let mut b        = vec![0u8; LB];
+    let mut x: u32   = 66661;
     for i in 0..LA {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        x    = x.wrapping_mul(1664525).wrapping_add(1013904223);
         a[i] = ((x / 65536) % 4) as u8;
     }
     for i in 0..LB {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        x    = x.wrapping_mul(1664525).wrapping_add(1013904223);
         b[i] = ((x / 65536) % 4) as u8;
     }
     let mut prev = vec![0i32; LB + 1];
-    let mut cur = vec![0i32; LB + 1];
+    let mut cur  = vec![0i32; LB + 1];
     for j in 0..=LB {
         prev[j] = j as i32;
     }
@@ -902,7 +974,7 @@ fn bench_editdist() {
         cur[0] = i as i32;
         for j in 1..=LB {
             let cost = if a[i - 1] == b[j - 1] { 0 } else { 1 };
-            cur[j] = edit_min3(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+            cur[j]   = edit_min3(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
         }
         std::mem::swap(&mut prev, &mut cur);
     }
@@ -911,19 +983,19 @@ fn bench_editdist() {
 
 // --- LZ77 greedy compressor -------------------------------------------------
 fn bench_lz() {
-    const N: usize = 4000000;
-    const WIN: usize = 512;
+    const N:      usize = 4000000;
+    const WIN:    usize = 512;
     const MAXLEN: usize = 64;
-    let mut buf = vec![0u8; N];
-    let mut x: u32 = 77771;
+    let mut buf         = vec![0u8; N];
+    let mut x:    u32   = 77771;
     for i in 0..N {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        x      = x.wrapping_mul(1664525).wrapping_add(1013904223);
         buf[i] = ((x / 65536) % 8) as u8;
     }
     let mut h: u32 = 2166136261;
-    let mut p = 0usize;
+    let mut p      = 0usize;
     while p < N {
-        let lo = if p > WIN { p - WIN } else { 0 };
+        let lo          = if p > WIN { p - WIN } else { 0 };
         let mut bestlen = 0usize;
         let mut bestoff = 0usize;
         for sidx in lo..p {
@@ -957,7 +1029,7 @@ fn bench_lz() {
 fn bench_crc32() {
     const N: usize = 16000000;
     const R: usize = 8;
-    let mut table = [0u32; 256];
+    let mut table  = [0u32; 256];
     for i in 0..256u32 {
         let mut c = i;
         for _ in 0..8 {
@@ -965,10 +1037,10 @@ fn bench_crc32() {
         }
         table[i as usize] = c;
     }
-    let mut buf = vec![0u8; N];
+    let mut buf    = vec![0u8; N];
     let mut x: u32 = 88881;
     for i in 0..N {
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        x      = x.wrapping_mul(1664525).wrapping_add(1013904223);
         buf[i] = ((x / 65536) & 0xFF) as u8;
     }
     let mut cs: u32 = 0;
@@ -984,12 +1056,11 @@ fn bench_crc32() {
 }
 
 // --- input latency (simulated event pipeline) --------------------------------
-fn il_push(hd: &mut [u32; 8192], hc: &mut [u32; 8192], hg: &mut [u32; 8192], hn: u32,
-           d: u32, c: u32, g: u32) -> u32 {
+fn il_push(hd: &mut [u32; 8192], hc: &mut [u32; 8192], hg: &mut [u32; 8192], hn: u32, d: u32, c: u32, g: u32) -> u32 {
     let mut i = hn as usize;
-    hd[i] = d;
-    hc[i] = c;
-    hg[i] = g;
+    hd[i]     = d;
+    hc[i]     = c;
+    hg[i]     = g;
     while i > 0 {
         let p = (i - 1) / 2;
         if hd[p] <= hd[i] {
@@ -1003,9 +1074,17 @@ fn il_push(hd: &mut [u32; 8192], hc: &mut [u32; 8192], hg: &mut [u32; 8192], hn:
     hn + 1
 }
 
-fn il_hit(mx: u32, my: u32, wx: &[u32; 1024], wy: &[u32; 1024], ww: &[u32; 1024],
-          wh: &[u32; 1024], gstart: &[u32; 161], gitems: &[u32; 10240]) -> u32 {
-    let c = ((my / 80) * 16 + mx / 80) as usize;
+fn il_hit(
+    mx:     u32,
+    my:     u32,
+    wx:     &[u32; 1024],
+    wy:     &[u32; 1024],
+    ww:     &[u32; 1024],
+    wh:     &[u32; 1024],
+    gstart: &[u32; 161],
+    gitems: &[u32; 10240],
+) -> u32 {
+    let c     = ((my / 80) * 16 + mx / 80) as usize;
     let mut k = gstart[c + 1];
     while k > gstart[c] {
         k -= 1;
@@ -1022,7 +1101,7 @@ fn il_bubble(hit: u32, wflags: &[u32; 1024], wparent: &[u32; 1024]) -> u32 {
         return 0;
     }
     let mut acc: u32 = 0;
-    let mut node = hit as usize;
+    let mut node     = hit as usize;
     loop {
         acc = acc.wrapping_mul(31).wrapping_add(wflags[node]);
         if node == 0 {
@@ -1034,55 +1113,55 @@ fn il_bubble(hit: u32, wflags: &[u32; 1024], wparent: &[u32; 1024]) -> u32 {
 }
 
 fn bench_inputlat() {
-    const EVENTS: u32 = 1000000;
-    const ROUNDS: usize = 20;
-    const FRAME_US: u32 = 4000;
-    const PROC_US: u32 = 25;
-    const DBL_US: u32 = 12000;
-    const REP_DELAY: u32 = 400000;
-    const REP_IVAL: u32 = 100000;
-    const NW: u32 = 1024;
-    let mut qts = [0u32; 256];
-    let mut qtype = [0u32; 256];
-    let mut qcode = [0u32; 256];
-    let mut wx = [0u32; 1024];
-    let mut wy = [0u32; 1024];
-    let mut ww = [0u32; 1024];
-    let mut wh = [0u32; 1024];
-    let mut wflags = [0u32; 1024];
-    let mut wparent = [0u32; 1024];
-    let mut gstart = [0u32; 161];
-    let mut gcur = [0u32; 161];
-    let mut gitems = [0u32; 10240];
-    let mut hdue = [0u32; 8192];
-    let mut hcode = [0u32; 8192];
-    let mut hgen = [0u32; 8192];
-    let mut gens = [0u32; 256];
-    let mut keybits = [0u32; 8];
-    let mut cs: u32 = 0;
-    let mut x: u32 = 66667;
+    const EVENTS:    u32   = 1000000;
+    const ROUNDS:    usize = 20;
+    const FRAME_US:  u32   = 4000;
+    const PROC_US:   u32   = 25;
+    const DBL_US:    u32   = 12000;
+    const REP_DELAY: u32   = 400000;
+    const REP_IVAL:  u32   = 100000;
+    const NW:        u32   = 1024;
+    let mut qts            = [0u32; 256];
+    let mut qtype          = [0u32; 256];
+    let mut qcode          = [0u32; 256];
+    let mut wx             = [0u32; 1024];
+    let mut wy             = [0u32; 1024];
+    let mut ww             = [0u32; 1024];
+    let mut wh             = [0u32; 1024];
+    let mut wflags         = [0u32; 1024];
+    let mut wparent        = [0u32; 1024];
+    let mut gstart         = [0u32; 161];
+    let mut gcur           = [0u32; 161];
+    let mut gitems         = [0u32; 10240];
+    let mut hdue           = [0u32; 8192];
+    let mut hcode          = [0u32; 8192];
+    let mut hgen           = [0u32; 8192];
+    let mut gens           = [0u32; 256];
+    let mut keybits        = [0u32; 8];
+    let mut cs:      u32   = 0;
+    let mut x:       u32   = 66667;
     for _ in 0..ROUNDS {
         wparent[0] = 0;
         for i in 0..NW as usize {
             if i > 0 {
                 wparent[i] = (i as u32 - 1) / 4;
             }
-            x = x.wrapping_mul(1664525).wrapping_add(1013904223);
-            wx[i] = (x >> 4) % 1216;
-            x = x.wrapping_mul(1664525).wrapping_add(1013904223);
-            wy[i] = (x >> 4) % 736;
-            x = x.wrapping_mul(1664525).wrapping_add(1013904223);
-            ww[i] = 16 + (x >> 4) % 112;
-            x = x.wrapping_mul(1664525).wrapping_add(1013904223);
-            wh[i] = 16 + (x >> 4) % 80;
+            x         = x.wrapping_mul(1664525).wrapping_add(1013904223);
+            wx[i]     = (x >> 4) % 1216;
+            x         = x.wrapping_mul(1664525).wrapping_add(1013904223);
+            wy[i]     = (x >> 4) % 736;
+            x         = x.wrapping_mul(1664525).wrapping_add(1013904223);
+            ww[i]     = 16 + (x >> 4) % 112;
+            x         = x.wrapping_mul(1664525).wrapping_add(1013904223);
+            wh[i]     = 16 + (x >> 4) % 80;
             wflags[i] = (x >> 8) & 255;
         }
         for c in 0..161 {
             gstart[c] = 0;
         }
         for i in 0..NW as usize {
-            let cx0 = wx[i] / 80;
-            let cy0 = wy[i] / 80;
+            let cx0     = wx[i] / 80;
+            let cy0     = wy[i] / 80;
             let mut cx1 = (wx[i] + ww[i] - 1) / 80;
             if cx1 > 15 {
                 cx1 = 15;
@@ -1104,8 +1183,8 @@ fn bench_inputlat() {
             gcur[c] = gstart[c];
         }
         for i in 0..NW as usize {
-            let cx0 = wx[i] / 80;
-            let cy0 = wy[i] / 80;
+            let cx0     = wx[i] / 80;
+            let cy0     = wy[i] / 80;
             let mut cx1 = (wx[i] + ww[i] - 1) / 80;
             if cx1 > 15 {
                 cx1 = 15;
@@ -1127,37 +1206,37 @@ fn bench_inputlat() {
         for i in 0..256 {
             gens[i] = 0;
         }
-        let mut hn: u32 = 0;
-        let mut head: u32 = 0;
-        let mut tail: u32 = 0;
-        let mut mods: u32 = 0;
-        let mut mx: u32 = 640;
-        let mut my: u32 = 400;
-        let mut drag: u32 = 0;
-        let mut hover: u32 = NW;
+        let mut hn:         u32 = 0;
+        let mut head:       u32 = 0;
+        let mut tail:       u32 = 0;
+        let mut mods:       u32 = 0;
+        let mut mx:         u32 = 640;
+        let mut my:         u32 = 400;
+        let mut drag:       u32 = 0;
+        let mut hover:      u32 = NW;
         let mut last_click: u32 = 0;
-        let mut clicks: u32 = 0;
-        let mut dbls: u32 = 0;
-        let mut hits: u32 = 0;
-        let mut hoverchg: u32 = 0;
-        let mut gen: u32 = 0;
-        let mut frame: u32 = 0;
-        let mut handled: u32 = 0;
-        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
-        let mut ev_ts: u32 = 100 + (x >> 7) % 2900;
-        let mut ev_tb: u32 = x & 7;
-        let mut ev_code: u32 = (x >> 24) & 255;
+        let mut clicks:     u32 = 0;
+        let mut dbls:       u32 = 0;
+        let mut hits:       u32 = 0;
+        let mut hoverchg:   u32 = 0;
+        let mut gen:        u32 = 0;
+        let mut frame:      u32 = 0;
+        let mut handled:    u32 = 0;
+        x                       = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        let mut ev_ts:   u32    = 100 + (x >> 7) % 2900;
+        let mut ev_tb:   u32    = x & 7;
+        let mut ev_code: u32    = (x >> 24) & 255;
         loop {
             frame += FRAME_US;
             while gen < EVENTS && ev_ts < frame {
-                qts[(tail & 255) as usize] = ev_ts;
+                qts[(tail & 255) as usize]   = ev_ts;
                 qtype[(tail & 255) as usize] = ev_tb;
                 qcode[(tail & 255) as usize] = ev_code;
                 tail += 1;
                 gen += 1;
                 x = x.wrapping_mul(1664525).wrapping_add(1013904223);
                 ev_ts += 100 + (x >> 7) % 2900;
-                ev_tb = x & 7;
+                ev_tb   = x & 7;
                 ev_code = (x >> 24) & 255;
             }
             if handled < frame {
@@ -1165,12 +1244,12 @@ fn bench_inputlat() {
             }
             while hn > 0 && hdue[0] < frame {
                 let due = hdue[0];
-                let rc = hcode[0];
-                let rg = hgen[0];
+                let rc  = hcode[0];
+                let rg  = hgen[0];
                 hn -= 1;
-                hdue[0] = hdue[hn as usize];
-                hcode[0] = hcode[hn as usize];
-                hgen[0] = hgen[hn as usize];
+                hdue[0]           = hdue[hn as usize];
+                hcode[0]          = hcode[hn as usize];
+                hgen[0]           = hgen[hn as usize];
                 let mut si: usize = 0;
                 loop {
                     let l = si * 2 + 1;
@@ -1192,8 +1271,8 @@ fn bench_inputlat() {
                 if gens[rc as usize] == rg && ((keybits[(rc >> 5) as usize] >> (rc & 31)) & 1) != 0 {
                     handled += PROC_US;
                     let lat = handled - due;
-                    cs = cs.wrapping_mul(1000003).wrapping_add(lat ^ rc);
-                    hn = il_push(&mut hdue, &mut hcode, &mut hgen, hn, due + REP_IVAL, rc, rg);
+                    cs      = cs.wrapping_mul(1000003).wrapping_add(lat ^ rc);
+                    hn      = il_push(&mut hdue, &mut hcode, &mut hgen, hn, due + REP_IVAL, rc, rg);
                 }
             }
             while head != tail {
@@ -1204,8 +1283,8 @@ fn bench_inputlat() {
                 handled += PROC_US;
                 let lat = handled - ts;
                 if tb < 4 {
-                    mx = (mx + (co & 15)) % 1280;
-                    my = (my + (co >> 4)) % 800;
+                    mx      = (mx + (co & 15)) % 1280;
+                    my      = (my + (co >> 4)) % 800;
                     let hit = il_hit(mx, my, &wx, &wy, &ww, &wh, &gstart, &gitems);
                     if hit != hover {
                         hoverchg += 1;
