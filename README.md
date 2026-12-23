@@ -5,8 +5,8 @@ on runtime speed, peak memory, binary size, compile time and source size. The sa
 implemented in each language; a build script compiles the five native suites (and launches the JavaScript suite under
 Node), runs every benchmark under `/usr/bin/time`, and prints a side-by-side table.
 
-The Jai side is built with the **official Jai compiler** (Jonathan Blow's closed-beta toolchain, beta 0.2.009), which
-uses an LLVM backend — so it lands right alongside the other LLVM-backed native languages.
+The Jai side is built with **`jaic` 0.47.0** from [Jacket](https://github.com/matteopolak/jacket), an independent Jai
+toolchain. Its optimized builds use an LLVM backend — so it lands right alongside the other LLVM-backed native languages.
 
 ## Layout
 
@@ -108,74 +108,74 @@ every one verified bit-identical checksums across all six languages before timin
 
 | benchmark    |    c |  cpp |  jai |   js | odin | rust | fastest             |
 | ------------ | ---: | ---: | ---: | ---: | ---: | ---: | ------------------- |
-| `collatz`    | 0.42 | 0.42 | 0.42 | 6.44 | 0.42 | 0.42 | c/cpp/jai/odin/rust |
-| `fib`        | 2.04 | 2.04 | 2.66 | 6.66 | 2.10 | 2.10 | c/cpp               |
-| `mandelbrot` | 0.45 | 0.46 | 0.46 | 0.49 | 0.46 | 0.45 | c/rust              |
-| `matmul`     | 0.04 | 0.04 | 0.05 | 0.21 | 0.05 | 0.04 | c/cpp/rust          |
-| `sieve`      | 0.10 | 0.10 | 0.14 | 0.20 | 0.10 | 0.10 | c/cpp/odin/rust     |
-| `sort`       | 0.20 | 0.20 | 0.22 | 0.49 | 0.20 | 0.20 | c/cpp/odin/rust     |
-| `raster`     | 0.26 | 0.26 | 0.38 | 0.50 | 0.23 | 0.22 | rust                |
-| `ptrchase`   | 0.35 | 0.35 | 0.36 | 0.48 | 0.37 | 0.36 | c/cpp               |
-| `hash`       | 0.19 | 0.19 | 0.19 | 0.22 | 0.19 | 0.19 | c/cpp/jai/odin/rust |
-| `bst`        | 0.60 | 0.48 | 0.49 | 0.82 | 0.71 | 0.52 | cpp                 |
-| `rle`        | 0.15 | 0.15 | 0.15 | 0.31 | 0.18 | 0.15 | c/cpp/jai/rust      |
-| `base64`     | 0.18 | 0.18 | 0.18 | 0.22 | 0.18 | 0.18 | c/cpp/jai/odin/rust |
-| `dispatch`   | 0.29 | 0.32 | 0.34 | 2.16 | 0.32 | 0.32 | c                   |
-| `nbody`      | 0.30 | 0.30 | 0.30 | 0.37 | 0.30 | 0.30 | c/cpp/jai/odin/rust |
-| `stream`     | 0.16 | 0.15 | 0.43 | 0.70 | 0.15 | 0.15 | cpp/odin/rust       |
-| `nqueens`    | 0.15 | 0.15 | 0.16 | 0.30 | 0.15 | 0.15 | c/cpp/odin/rust     |
-| `life`       | 0.67 | 0.67 | 0.44 | 1.68 | 0.93 | 0.81 | jai                 |
-| `hashmap`    | 0.27 | 0.26 | 0.27 | 0.86 | 0.26 | 0.26 | cpp/odin/rust       |
-| `sha256`     | 0.29 | 0.29 | 0.36 | 0.81 | 0.33 | 0.29 | c/cpp/rust          |
-| `transpose`  | 0.68 | 0.72 | 0.72 | 0.78 | 0.78 | 0.70 | c                   |
-| `editdist`   | 0.40 | 0.40 | 0.85 | 1.33 | 0.40 | 0.81 | c/cpp/odin          |
-| `lz`         | 1.00 | 1.02 | 0.99 | 2.63 | 1.34 | 1.02 | jai                 |
-| `crc32`      | 0.33 | 0.33 | 0.33 | 0.37 | 0.33 | 0.33 | c/cpp/jai/odin/rust |
-| `inputlat`   | 0.83 | 0.83 | 0.86 | 1.27 | 0.86 | 0.84 | c/cpp               |
+| `collatz`    | 0.42 | 0.42 | 0.43 | 7.29 | 0.42 | 0.42 | c/cpp/odin/rust     |
+| `fib`        | 2.06 | 2.06 | 2.10 | 6.74 | 2.11 | 2.13 | c/cpp               |
+| `mandelbrot` | 0.46 | 0.45 | 0.46 | 0.60 | 0.47 | 0.45 | cpp/rust            |
+| `matmul`     | 0.04 | 0.04 | 0.04 | 0.28 | 0.05 | 0.04 | c/cpp/jai/rust      |
+| `sieve`      | 0.10 | 0.10 | 0.15 | 0.29 | 0.10 | 0.10 | c/cpp/odin/rust     |
+| `sort`       | 0.21 | 0.21 | 0.22 | 0.60 | 0.21 | 0.20 | rust                |
+| `raster`     | 0.27 | 0.27 | 0.27 | 0.60 | 0.22 | 0.22 | odin/rust           |
+| `ptrchase`   | 0.35 | 0.37 | 0.36 | 0.55 | 0.37 | 0.41 | c                   |
+| `hash`       | 0.19 | 0.19 | 0.19 | 0.30 | 0.19 | 0.19 | c/cpp/jai/odin/rust |
+| `bst`        | 0.46 | 0.56 | 0.97 | 0.95 | 0.70 | 0.60 | c                   |
+| `rle`        | 0.14 | 0.15 | 0.15 | 0.38 | 0.18 | 0.15 | c                   |
+| `base64`     | 0.18 | 0.18 | 0.18 | 0.31 | 0.18 | 0.18 | c/cpp/jai/odin/rust |
+| `dispatch`   | 0.32 | 0.33 | 0.33 | 2.28 | 0.33 | 0.33 | c                   |
+| `nbody`      | 0.31 | 0.31 | 0.30 | 0.46 | 0.30 | 0.30 | jai/odin/rust       |
+| `stream`     | 0.16 | 0.16 | 0.16 | 0.77 | 0.16 | 0.15 | rust                |
+| `nqueens`    | 0.15 | 0.15 | 0.15 | 0.37 | 0.15 | 0.15 | c/cpp/jai/odin/rust |
+| `life`       | 0.59 | 0.59 | 0.62 | 1.77 | 0.94 | 0.81 | c/cpp               |
+| `hashmap`    | 0.26 | 0.26 | 0.27 | 0.97 | 0.26 | 0.27 | c/cpp/odin          |
+| `sha256`     | 0.29 | 0.31 | 0.38 | 0.56 | 0.34 | 0.30 | c                   |
+| `transpose`  | 0.67 | 0.69 | 0.68 | 0.75 | 0.68 | 0.73 | c                   |
+| `editdist`   | 0.40 | 0.40 | 0.40 | 1.42 | 0.40 | 0.40 | c/cpp/jai/odin/rust |
+| `lz`         | 1.02 | 1.00 | 0.99 | 2.72 | 1.35 | 1.05 | jai                 |
+| `crc32`      | 0.34 | 0.34 | 0.34 | 0.47 | 0.34 | 0.34 | c/cpp/jai/odin/rust |
+| `inputlat`   | 0.87 | 0.87 | 0.86 | 1.43 | 0.90 | 0.86 | jai/rust            |
 
 ### Rendering throughput (frames per second)
 
 The `raster` benchmark renders 240 frames, so FPS = `240 / wall_time` (higher is better).
 
-| metric       |     c |   cpp |   jai |    js |   odin |   rust | fastest |
-| ------------ | ----: | ----: | ----: | ----: | -----: | -----: | ------- |
-| `raster` fps | 923.1 | 923.1 | 631.6 | 480.0 | 1043.5 | 1090.9 | rust    |
+| metric       |     c |   cpp |   jai |    js |   odin |   rust | fastest   |
+| ------------ | ----: | ----: | ----: | ----: | -----: | -----: | --------- |
+| `raster` fps | 888.9 | 888.9 | 888.9 | 400.0 | 1090.9 | 1090.9 | odin/rust |
 
 ### Peak memory (MB)
 
 | benchmark    |     c |   cpp |   jai |    js |  odin |  rust | leanest |
 | ------------ | ----: | ----: | ----: | ----: | ----: | ----: | ------- |
-| `collatz`    |   1.2 |   1.2 |   1.2 |  48.7 |   1.2 |   1.4 | c       |
-| `fib`        |   1.2 |   1.2 |   1.2 |  47.6 |   1.2 |   1.4 | c       |
-| `mandelbrot` |   1.2 |   1.2 |   1.2 |  47.9 |   1.2 |   1.4 | c       |
-| `matmul`     |   7.2 |   7.2 |   7.2 |  51.9 |   7.4 |   7.4 | c       |
-| `sieve`      |  48.9 |  48.9 |  48.9 |  96.0 |  49.0 |  49.1 | c       |
-| `sort`       |  24.1 |  24.1 |  24.1 |  75.4 |  24.2 |  24.3 | c       |
-| `raster`     |   3.9 |   3.9 |   3.9 |  66.5 |   4.0 |   4.1 | c       |
-| `ptrchase`   | 123.3 | 123.3 | 123.3 | 173.6 | 123.4 | 123.5 | c       |
-| `hash`       |  31.8 |  31.8 |  31.8 |  81.5 |  31.8 |  32.0 | c       |
-| `bst`        |  31.8 |  31.8 |  31.8 | 132.3 |  47.2 |  32.0 | jai     |
-| `rle`        |  48.4 | 115.7 | 115.7 |  99.3 |  48.4 |  48.6 | c       |
-| `base64`     |  24.1 |  24.1 |  24.1 |  79.1 |  24.2 |  24.3 | c       |
-| `dispatch`   |  20.3 |  20.4 |  20.4 |  71.3 |  20.4 |  20.5 | c       |
-| `nbody`      |   1.3 |   1.3 |   1.3 |  54.4 |   1.4 |   1.5 | c       |
-| `stream`     | 184.4 | 184.4 | 184.4 | 234.2 | 184.4 | 184.6 | c       |
-| `nqueens`    |   1.2 |   1.2 |   1.2 |  46.9 |   1.3 |   1.4 | c       |
-| `life`       |   3.2 |   3.2 |   3.2 |  54.5 |   3.3 |   3.4 | c       |
-| `hashmap`    | 129.2 | 129.2 | 129.2 | 179.4 | 129.3 | 129.4 | c       |
-| `sha256`     |   5.1 |   5.1 |   5.1 |  61.7 |   5.1 |   5.3 | c       |
-| `transpose`  | 129.2 | 129.2 | 129.2 | 179.2 | 129.3 | 129.4 | c       |
-| `editdist`   |   1.4 |   1.4 |   1.5 |  49.7 |   1.5 |   1.6 | c       |
-| `lz`         |   5.1 |   5.1 |   5.1 |  54.2 |   5.1 |   5.3 | c       |
-| `crc32`      |  16.5 |  16.5 |  16.5 |  65.4 |  16.5 |  16.7 | c       |
-| `inputlat`   |   1.3 |   1.3 |   1.6 |  71.0 |   1.5 |   1.5 | c       |
+| `collatz`    |   1.7 |   1.7 |   1.8 |  43.2 |   1.8 |   1.9 | c       |
+| `fib`        |   1.7 |   1.7 |   1.7 |  42.7 |   1.8 |   1.9 | c       |
+| `mandelbrot` |   1.7 |   1.7 |   1.8 |  44.4 |   1.8 |   1.9 | c       |
+| `matmul`     |   7.7 |   7.7 |   7.8 |  46.5 |   7.9 |   7.9 | c       |
+| `sieve`      |  49.4 |  49.4 |  49.4 |  91.4 |  49.5 |  49.6 | c       |
+| `sort`       |  24.6 |  24.6 |  24.7 |  69.2 |  24.7 |  24.8 | c       |
+| `raster`     |   4.4 |   4.4 |   4.5 |  58.0 |   4.5 |   4.6 | c       |
+| `ptrchase`   | 123.8 | 123.8 | 123.9 | 166.7 | 123.9 | 124.0 | c       |
+| `hash`       |  32.2 |  32.2 |  32.3 |  75.5 |  32.3 |  32.4 | c       |
+| `bst`        |  32.4 |  32.4 |  63.1 | 117.1 |  47.8 |  32.6 | c       |
+| `rle`        |  48.8 | 116.2 | 116.2 |  94.0 |  49.0 |  49.0 | c       |
+| `base64`     |  24.6 |  24.6 |  24.6 |  72.7 |  24.7 |  24.8 | c       |
+| `dispatch`   |  20.8 |  20.8 |  20.9 |  66.0 |  20.9 |  21.0 | c       |
+| `nbody`      |   1.8 |   1.8 |   1.9 |  48.0 |   2.0 |   2.0 | c       |
+| `stream`     | 184.9 | 184.9 | 184.9 | 229.2 | 185.0 | 185.1 | c       |
+| `nqueens`    |   1.7 |   1.7 |   1.8 |  42.9 |   1.8 |   1.9 | c       |
+| `life`       |   3.7 |   3.7 |   3.8 |  48.3 |   3.9 |   3.9 | c       |
+| `hashmap`    | 129.7 | 129.7 | 129.8 | 174.5 | 129.9 | 129.9 | c       |
+| `sha256`     |   5.5 |   5.5 |   5.6 |  52.1 |   5.7 |   5.7 | c       |
+| `transpose`  | 129.7 | 129.7 | 129.8 | 174.3 | 129.9 | 129.9 | c       |
+| `editdist`   |   1.9 |   1.9 |   2.0 |  44.1 |   2.0 |   2.1 | c       |
+| `lz`         |   5.5 |   5.5 |   5.6 |  49.8 |   5.7 |   5.7 | c       |
+| `crc32`      |  17.0 |  17.0 |  17.0 |  61.6 |  17.1 |  17.2 | c       |
+| `inputlat`   |   1.8 |   1.8 |   2.2 |  55.6 |   2.0 |   2.0 | c       |
 
 ### Binary size & compile time
 
 | metric       | c       | cpp     | jai     | js (Node) | odin    | rust    |
 | ------------ | ------- | ------- | ------- | --------- | ------- | ------- |
-| binary size  | 0.05 MB | 0.05 MB | 0.16 MB | n/a       | 0.23 MB | 0.48 MB |
-| compile time | 0.38 s  | 0.52 s  | 0.83 s  | n/a       | 1.41 s  | 0.55 s  |
+| binary size  | 0.05 MB | 0.05 MB | 0.18 MB | n/a       | 0.23 MB | 0.49 MB |
+| compile time | 0.23 s  | 0.74 s  | 0.70 s  | n/a       | 2.29 s  | 1.46 s  |
 | code SLOC    | 945     | 915     | 1101    | 1123      | 1137    | 1210    |
 
 `code SLOC` counts non-blank, non-comment source lines (all six suites implement the identical twenty-four benchmarks,
@@ -187,63 +187,62 @@ JavaScript is JIT-compiled by Node at run time, so it has no ahead-of-time binar
 
 - **The native languages are effectively tied** on the LLVM-backed workloads. C, C++, Jai, Odin and Rust all funnel
   through an LLVM backend, so `collatz`, `mandelbrot`, `matmul`, `sort`, `hash`, `rle`, `base64`, `nbody` and `crc32`
-  land within noise of each other. With the official Jai compiler, Jai is a peer of the other native backends rather
-  than an outlier — its tight integer loops (`matmul`, `sieve`) auto-vectorize just like the rest.
-- **Jai wins some workloads outright.** On `life` (the 1024×1024 Game-of-Life stencil) Jai finishes in **0.44 s vs 0.67
-  s for C/C++** (Odin 0.93, Rust 0.81), and it edges everyone on `lz` (0.99 s vs 1.00–1.34). Its weak spots are
-  `stream` (0.43 s vs 0.15 for the rest — the write-bandwidth triad doesn't get the same vectorized store loop),
-  `editdist` (0.85 s vs 0.40 for C/C++/Odin), `sha256` (0.36 vs 0.29) and the recursive `fib` (2.66 s vs ~2.04, ~30%
-  back), with Odin and Rust tying near 2.10 s and Node ~3× back at 6.66 s.
-- **Rust has its own DP blind spot**: `editdist` runs 0.81 s vs 0.40 for C, C++ and Odin — the lone workload where Rust
-  is 2× off the C pace; everywhere else it's on the front row (and it takes `raster` outright).
+  land within noise of each other. Jai built with Jacket's `jaic` is a peer of the other native backends rather than an
+  outlier — it matches C to within 0.02 s on `matmul`, `stream`, `editdist` and `raster`.
+- **Jai's weak spots** are `bst` (0.97 s vs 0.46 for C), `sieve` (0.15 s vs 0.10) and `sha256` (0.38 s vs 0.29). It edges
+  everyone on `lz` (0.99 s vs 1.00–1.35), and on `life` (the 1024×1024 Game-of-Life stencil) it sits just behind C/C++
+  (0.62 s vs 0.59), ahead of Rust (0.81) and Odin (0.94). On the recursive `fib` the native field is within ~3%
+  (2.06–2.13 s), with Node ~3× back at 6.74 s.
+- **`editdist` is a five-way native tie** at 0.40 s, with Node at 1.42 s.
 - **`raster` is the most demanding workload** — a full software 3D pipeline (transform, project, rasterize, z-test,
-  shade) per frame. Rust leads at **~1091 FPS**, Odin ~1043, with C/C++ ~923 and Jai ~632. Jai's float-heavy inner
-  loops are a touch behind the fastest LLVM backends but well ahead of Node (~480 FPS — respectable for a JIT, but
-  carrying a ~66 MB memory floor vs ~4 MB native).
+  shade) per frame. Odin and Rust lead at **~1091 FPS**, with C, C++ and Jai level at ~889. All are well ahead of Node
+  (~400 FPS — respectable for a JIT, but peaking at ~58 MB vs ~4.5 MB native).
 - **`ptrchase` and `transpose` flatten the native field** — one is pure memory _latency_ (a dependent-load pointer
-  cycle through 64 MB), the other cache/TLB thrash, so everyone converges (~0.35–0.37 s and ~0.68–0.78 s): they're all
-  just waiting on the same DRAM, with no codegen advantage to exploit. These are Node's best relative showings too
-  (0.48 s and 0.78 s — typed arrays and a tight loop).
+  cycle through 64 MB), the other cache/TLB thrash, so everyone converges (~0.35–0.41 s and ~0.67–0.73 s): they're all
+  just waiting on the same DRAM, with no codegen advantage to exploit. `transpose` is Node's best relative showing
+  (0.75 s, ~1.1×). Memory-bound timings, `ptrchase` and `bst` especially, also vary the most from run to run, so small
+  gaps there are noise.
 - **`hash`, `base64` and `crc32` are integer-ALU / bit-twiddling tests**: the native backends, Jai included, all tie
-  (~0.18–0.19 s and 0.33 s), and Node is within ~1.2× of native — V8 is genuinely good at 32-bit integer work via
-  `Math.imul`.
-- **`inputlat` flattens the native field like `ptrchase` does** (0.83–0.86 s): the event pipeline is bound by
+  (~0.18–0.19 s and 0.34 s), and Node is within ~1.4–1.7× of native. About 0.1 s of every Node timing is process
+  start-up, which accounts for most of that gap.
+- **`inputlat` flattens the native field like `ptrchase` does** (0.86–0.90 s): the event pipeline is bound by
   unpredictable branches and serially dependent state updates (hit-test scans, bubbling, the timer heap), not codegen,
-  so no backend finds anything to vectorize. Node lands closer than usual at 1.27 s (~1.5×) — an integer state machine
+  so no backend finds anything to vectorize. Node lands closer than usual at 1.43 s (~1.7×) — an integer state machine
   over typed arrays is V8-friendly territory.
-- **`bst` leans on each language's heap allocator** (one allocation per node). C++ leads at **0.48 s** with Jai right
-  behind (0.49), then Rust 0.52, C 0.60, Odin 0.71 (all in the ~32 MB band, except Odin at ~47 MB), and **Node is
-  slowest at 0.82 s** (GC + object headers, ~132 MB). A good reminder that "the allocator" is part of a language's
-  performance story.
+- **`bst` leans on each language's heap allocator** (one allocation per node). C leads at **0.46 s**, then C++ 0.56, Rust
+  0.60 (all ~32 MB) and Odin 0.70 (~48 MB). **Jai is slowest at 0.97 s** and uses ~63 MB, about twice C on both counts,
+  with Node next to it at 0.95 s (~117 MB). A good reminder that "the allocator" is part of a language's performance
+  story.
 - **`dispatch` is a trap for the JIT.** Calling four different functions through one pointer table makes the call site
-  megamorphic, and **Node can't inline it — 2.16 s, ~7× native** (worse, relatively, than any other benchmark). The
-  native backends predict the indirect call and tie at ~0.29–0.34 s.
-- **C is consistently the leanest on peak memory** — it has essentially no runtime, so it sits a fraction of a MB below
-  everything else on every workload, with Jai right alongside it. The hungriest workloads are `stream` (~184 MB — three
-  64 MB arrays) and `hashmap`/`transpose` (~129 MB); Node adds its ~50 MB runtime on top of every one. C and C++ also
-  ship the **smallest binaries** (~0.05 MB, single-file `-O3` with no static libc bloat); Jai is ~0.16 MB, between the
-  C family and Odin (0.23 MB)/Rust (0.48 MB). (On `rle`, C++ and Jai use ~2× the memory because
+  megamorphic, and **Node can't inline it — 2.28 s, ~7× native**. The native backends predict the indirect call and tie
+  at ~0.32–0.33 s.
+- **C is consistently the leanest on peak memory** — it has essentially no runtime, so it sits level with or a fraction
+  of a MB below everything else on almost every workload. The hungriest workloads are `stream` (~185 MB — three
+  64 MB arrays) and `hashmap`/`transpose` (~130 MB); Node adds its ~40 MB runtime on top of every one. C and C++ also
+  ship the **smallest binaries** (~0.05 MB, single-file `-O3` with no static libc bloat); Jai is ~0.18 MB, between the
+  C family and Odin (0.23 MB)/Rust (0.49 MB). (On `rle`, C++ and Jai use ~2× the memory because
   `std::vector`/`NewArray` zero-initialize the worst-case output buffer, making it resident, while C/Odin/Rust leave
   the untouched tail non-resident.)
-- **C compiles fastest here** (single-file `cc -O3`, ~0.4 s); C++ and Rust are ~0.5 s, Jai ~0.8 s, and Odin is the
-  slowest at ~1.4 s. (The official Jai compiler is a world away from the ~9.7 s the OpenJai build used to take.)
-- **C++ is the most concise** at 729 SLOC, just ahead of C (759), with Jai (852), JavaScript (887) and Odin (907)
-  behind; **Rust is the most verbose** (933, formatted with `rustfmt` at `max_width = 120`). The gap is mostly
+- **C compiles fastest here** (single-file `cc -O3`, ~0.2 s); Jai and C++ are ~0.7 s, Rust ~1.5 s, and Odin is the
+  slowest at ~2.3 s. Compile time is a single measurement, not a best-of-N.
+- **C++ is the most concise** at 915 SLOC, just ahead of C (945), with Jai (1101), JavaScript (1123) and Odin (1137)
+  behind; **Rust is the most verbose** (1210, formatted with `rustfmt` at `max_width = 120`). The gap is mostly
   bookkeeping: Rust spells out `let mut` and `.wrapping_*()` where the C family, Odin and Jai lean on terser implicit
   conversions, wrapping arithmetic, and brace-less single-statement bodies.
 - **JavaScript (Node V8) is more competitive than expected** on the hot numeric and integer loops — `matmul`, `sieve`,
   `mandelbrot`, `hash`, `base64`, `nbody`, `crc32` and `transpose` land within a few× (or a few %) of native — but pays
   heavily on branchy/recursive work (`collatz`, `fib`), on **megamorphic dispatch** (`dispatch`, ~7×), on `hashmap`
-  (0.86 s vs 0.26, ~3×) and on memory (a ~47 MB+ runtime floor regardless of workload).
+  (0.97 s vs 0.26, ~4×) and on memory (a ~43 MB+ runtime floor regardless of workload).
 
-Numbers are machine-specific — re-run `./bench.sh` for your own hardware. The Jai numbers reflect the **official Jai
-compiler, beta 0.2.009** (see notes below).
+Numbers are machine-specific — re-run `./bench.sh` for your own hardware. The Jai numbers reflect **Jacket's `jaic`
+0.47.0**, not the official Jai compiler (see notes below).
 
 ## Reproducibility notes
 
 - **C** is built with `cc -O3 -march=native -ffp-contract=off` (single file).
 - **C++** is built with `c++ -O3 -march=native -ffp-contract=off -std=c++17`.
-- **Jai** is built with `-release`.
+- **Jai** is built with `jaic -optimized` (LLVM O2). `bench.sh` calls `jai … -release`; on the test system `jai` is a
+  small wrapper that runs `jaic` and turns `-release` into `-optimized`.
 - **JavaScript** runs on **Node.js** (no build step; V8 JIT-compiles at startup).
 - **Odin** is built with `-o:speed`.
 - **Rust** is built with `rustc -O` (single file, no Cargo).
@@ -268,26 +267,26 @@ The numbers in this repo were produced on:
 | Machine    | Apple MacBook Pro (MacBookPro18,2)                         |
 | CPU        | Apple M1 Max (10 cores), arm64                             |
 | Memory     | 64 GB                                                      |
-| OS         | macOS 15.7.7 (build 24G720)                                |
-| C / C++    | Apple Clang 17.0.0 (`-O3 -march=native -ffp-contract=off`) |
-| Jai        | Jai beta 0.2.009 (`-release`)                              |
-| JavaScript | Node.js v24.18.0 (V8)                                      |
-| Odin       | dev-2026-08-nightly:512e33e (`-o:speed`)                   |
-| Rust       | 1.97.1 (`rustc -O`)                                        |
+| OS         | macOS 27.2.1 (build 26B131)                                |
+| C / C++    | Apple Clang 21.0.0 (`-O3 -march=native -ffp-contract=off`) |
+| Jai        | Jacket `jaic` 0.47.0 (`-optimized`)                        |
+| JavaScript | Node.js v26.10.0 (V8)                                      |
+| Odin       | dev-2026-10:84bc3fc21 (`-o:speed`)                         |
+| Rust       | 1.99.0 (`rustc -O`)                                        |
 
 Absolute timings are machine-specific; re-run `./bench.sh` to get numbers for your own hardware.
 
 ## A note on the Jai compiler
 
-The Jai toolchain here is the **official Jai compiler** (Jonathan Blow's closed-beta toolchain, **beta 0.2.009**), built
-with `-release`. It uses an LLVM backend, so it generates code on par with the other native languages and needs no
-special handling — the suite compiles and runs identically to the C, Odin and Rust builds.
+The Jai toolchain here is **`jaic` 0.47.0** from [Jacket](https://github.com/matteopolak/jacket), an independent Jai
+toolchain, not Jonathan Blow's official compiler. Optimized builds use its LLVM backend, so it generates code on par with
+the other native languages. The suite needed one change to compile with it: the first polynomial term in `r_sin` is now
+declared `float64` explicitly, because `jaic` infers `float32` for it.
 
-> **History:** earlier versions of this repo built the Jai suite with
-> [OpenJai](https://github.com/withlang-dev/open-jai), an MIT-licensed clean-room Jai-compatible compiler. That build
-> needed several workarounds (a `fib` warm-up call, float64 _variables_ instead of named constants, and a ~15.6 GB-peak
-> `bst` from its simple `New` allocator) and was much slower (e.g. ~94× on `matmul`, ~24 FPS on `raster`). Those
-> workarounds have been **removed** now that the official compiler is used.
+> **History:** the first versions of this repo built the Jai suite with
+> [OpenJai](https://github.com/withlang-dev/open-jai), which needed several workarounds and was much slower. The next
+> ones used the **official Jai compiler, beta 0.2.009**. On the current test system that release no longer links: its
+> bundled linker cannot read the newer macOS SDK (`unknown architecture arm64e.x1-macos`).
 
 A few details of the shared algorithm remain, and they keep the **checksums bit-identical across all six languages** —
 they are not Jai-specific:
